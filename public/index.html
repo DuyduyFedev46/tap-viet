@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Arial, sans-serif; background: #eef1f5; color: #222; display: flex; gap: 20px; padding: 20px; align-items: flex-start; }
-  #panel { width: 330px; flex: none; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.08); position: sticky; top: 20px; }
+  #panel { width: 360px; flex: none; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.08); position: sticky; top: 20px; }
   #panel h1 { font-size: 18px; margin: 0 0 14px; }
   label { display: block; font-size: 13px; font-weight: bold; margin: 12px 0 4px; }
   input[type=text], input[type=number], select { width: 100%; padding: 8px 10px; font-size: 16px; border: 1px solid #c9ced6; border-radius: 8px; }
@@ -19,6 +19,19 @@
   .fontDl { background: #f3f7ff; border: 1px solid #d6e2fb; border-radius: 8px; padding: 10px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
   .fontDl a { color: #1d4ed8; font-weight: bold; }
   .fontDl ol { margin: 6px 0; padding-left: 18px; }
+  .sec-box { border: 1px solid #e3e7ee; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .sec-box h2 { font-size: 15px; margin: 0 0 4px; display: inline; }
+  .sec-box h2 small { font-weight: normal; color: #666; font-size: 12px; }
+  summary { cursor: pointer; font-size: 14px; font-weight: bold; }
+  #more { margin-top: 14px; border-top: 1px dashed #d5dae2; padding-top: 10px; }
+  .cards { display: flex; gap: 6px; }
+  .card { flex: 1; margin: 0; font-weight: normal; cursor: pointer; }
+  .card input { display: none; }
+  .card span { display: block; border: 2px solid #d5dae2; border-radius: 8px; padding: 7px 6px; text-align: center; font-size: 13px; height: 100%; }
+  .card small { display: block; color: #666; font-size: 11px; margin-top: 2px; }
+  .card input:checked + span { border-color: #2563eb; background: #eef4ff; }
+  .btns .row2 button { flex: 1; }
+  .fontDl ul { margin: 4px 0 6px; padding-left: 18px; }
   .ok { font-size: 12px; color: #1b6e2e; margin-top: 4px; }
   .btns { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
   button { padding: 11px; font-size: 15px; border: 0; border-radius: 8px; cursor: pointer; background: #2563eb; color: #fff; font-weight: bold; }
@@ -40,86 +53,103 @@
 <div id="panel">
   <h1>✏️ Tạo trang tập viết A4</h1>
 
-  <label for="chu">Chữ cái</label>
-  <input id="chu" type="text" value="h" maxlength="12" autocomplete="off">
-  <div class="hint">Gõ 1 chữ (ví dụ: h, ă, đ, ch, ng). Ô chữ hoa và chữ thường bên dưới sẽ tự điền theo.</div>
+  <section class="sec-box">
+    <h2>① Sử dụng</h2>
 
-  <div class="row2">
-    <div><label for="hoa">Chữ hoa</label><input id="hoa" type="text" value="H"></div>
-    <div><label for="thuong">Chữ thường</label><input id="thuong" type="text" value="h"></div>
-  </div>
+    <label for="chu">Gõ chữ cái hoặc từ</label>
+    <input id="chu" type="text" value="h" maxlength="12" autocomplete="off" placeholder="ví dụ: h, ă, ch, nhà">
 
-  <label for="tu">Từ (dòng tập viết từ + chữ dưới hình)</label>
-  <input id="tu" type="text" value="House" autocomplete="off">
+    <label>Loại trang</label>
+    <div class="cards" data-for="cheDo">
+      <label class="card"><input type="radio" name="r_cheDo" value="trace"><span><b>Có nét để đồ</b><small>chữ mẫu + chữ chấm để tô</small></span></label>
+      <label class="card"><input type="radio" name="r_cheDo" value="first"><span><b>Chữ đầu + dòng kẻ</b><small>bé tự viết theo chữ mẫu</small></span></label>
+      <label class="card"><input type="radio" name="r_cheDo" value="lines"><span><b>Chỉ dòng kẻ</b><small>trang trống để viết</small></span></label>
+    </div>
 
-  <label for="tieude">Tiêu đề</label>
-  <input id="tieude" type="text" value="Letter Hh">
-  <label class="chk"><input id="autoTitle" type="checkbox" checked> Tự đặt theo chữ cái</label>
+    <div id="kieuWrap">
+      <label>Kiểu nét để tô</label>
+      <div class="cards" data-for="kieu">
+        <label class="card"><input type="radio" name="r_kieu" value="dot"><span><b>Chấm chấm</b><small>như mẫu Cc</small></span></label>
+        <label class="card"><input type="radio" name="r_kieu" value="dash"><span><b>Nét đứt</b><small>như mẫu Dd</small></span></label>
+        <label class="card"><input type="radio" name="r_kieu" value="line"><span><b>Nét liền mảnh</b><small>như mẫu Hh</small></span></label>
+      </div>
+    </div>
 
-  <label for="anh">Hình minh họa (không bắt buộc)</label>
-  <input id="anh" type="file" accept="image/*">
+    <label for="tu">Chữ dưới hình (không bắt buộc)</label>
+    <input id="tu" type="text" value="House" autocomplete="off" placeholder="ví dụ: House, Cá, Nhà">
+    <label for="anh">Hình minh họa (không bắt buộc)</label>
+    <input id="anh" type="file" accept="image/*">
 
-  <label>Số dòng</label>
-  <div class="row3">
-    <div><div class="hint">Chữ hoa</div><input id="nHoa" type="number" min="0" max="8" value="3"></div>
-    <div><div class="hint">Chữ thường</div><input id="nThuong" type="number" min="0" max="8" value="3"></div>
-    <div><div class="hint">Từ</div><input id="nTu" type="number" min="0" max="6" value="2"></div>
-  </div>
+    <div class="btns">
+      <button id="btnPrint">🖨️ In trang này</button>
+      <div class="row2">
+        <button id="btnDocx" class="sec">⬇️ File Word</button>
+        <button id="btnPng" class="sec">⬇️ Ảnh PNG</button>
+      </div>
+    </div>
 
-  <label for="cheDo">Loại trang</label>
-  <select id="cheDo">
-    <option value="trace">1. Có nét chữ để đồ lên</option>
-    <option value="first">2. Chỉ có chữ mẫu đầu dòng + dòng kẻ</option>
-    <option value="lines">3. Chỉ có dòng kẻ</option>
-  </select>
+    <details id="more">
+      <summary>Tùy chỉnh thêm</summary>
+      <div class="row2">
+        <div><label for="hoa">Chữ hoa</label><input id="hoa" type="text" value="H"></div>
+        <div><label for="thuong">Chữ thường</label><input id="thuong" type="text" value="h"></div>
+      </div>
+      <div class="hint">Tự điền theo ô "Gõ chữ cái", sửa tay nếu muốn.</div>
 
-  <label for="mauKe">Mẫu dòng kẻ</label>
-  <select id="mauKe">
-    <option value="3">3 đường: trên, giữa, chân (giống mẫu)</option>
-    <option value="4">4 đường: thêm đường dưới cho g, y, p, q</option>
-    <option value="1">Chỉ đường chân</option>
-  </select>
-  <div id="giuaWrap"><label for="giua">Đường giữa</label>
-  <select id="giua">
-    <option value="auto">Theo mẫu: dòng chữ hoa ở chính giữa, dòng chữ thường ở đầu chữ thường</option>
-    <option value="half">Luôn ở chính giữa</option>
-    <option value="x">Luôn ở đầu chữ thường</option>
-  </select></div>
+      <label for="tieude">Tiêu đề</label>
+      <input id="tieude" type="text" value="Letter Hh">
+      <label class="chk"><input id="autoTitle" type="checkbox" checked> Tự đặt theo chữ cái</label>
+      <label class="chk"><input id="tenHS" type="checkbox" checked> Có dòng "Name: ......" để ghi tên</label>
 
-  <div id="kieuWrap"><label for="kieu">Kiểu chữ để tô</label>
-  <select id="kieu">
-    <option value="dot">Chấm chấm 1 nét (giống mẫu)</option>
-    <option value="line">Nét liền mảnh 1 nét</option>
-    <option value="gray">Chữ xám nhạt</option>
-  </select></div>
-  <label class="chk"><input id="emptyRow" type="checkbox"> Thêm 1 dòng trống cuối mỗi nhóm để bé tự viết</label>
+      <label>Số dòng</label>
+      <div class="row3">
+        <div><div class="hint">Chữ hoa</div><input id="nHoa" type="number" min="0" max="8" value="4"></div>
+        <div><div class="hint">Chữ thường</div><input id="nThuong" type="number" min="0" max="8" value="4"></div>
+        <div><div class="hint">Từ dưới hình</div><input id="nTu" type="number" min="0" max="6" value="0"></div>
+      </div>
+      <label for="nMoiDong">Số chữ mỗi dòng (với 1 chữ cái)</label>
+      <input id="nMoiDong" type="number" min="3" max="14" value="8">
 
-  <label for="font">Font chữ</label>
-  <input id="font" type="text" value="VNI-Avo">
-  <div class="fontDl">
-    <b>Chưa có font VNI-Avo?</b>
-    <a href="https://www.wfonts.com/font/vni-avo" target="_blank" rel="noopener">⬇️ Tải font VNI-Avo</a>
-    <span class="hint">(dự phòng: <a href="https://blogfonts.com/vni-avo.font" target="_blank" rel="noopener">link 2</a>)</span>
-    <ol>
-      <li>Tải về rồi giải nén (nếu là file .zip).</li>
-      <li><b>Máy tính:</b> bấm chuột phải vào file .ttf → <i>Install</i>, rồi tải lại trang này (F5).</li>
-      <li><b>Điện thoại</b> hoặc không cài được: chọn file .ttf ở ô ngay dưới.</li>
-    </ol>
-    <div class="hint">Font của VNI, các trang trên cho tải miễn phí để dùng cá nhân.</div>
-  </div>
-  <div class="hint">Chọn file font (.ttf), trang sẽ nhớ font cho những lần sau:</div>
-  <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2">
-  <label class="chk"><input id="vni" type="checkbox" checked> Tự đổi dấu tiếng Việt sang mã VNI</label>
-  <div class="hint">Cứ gõ có dấu bình thường bằng Unikey (bảng mã Unicode), trang sẽ tự đổi sang mã VNI để font VNI hiện đúng dấu.</div>
-  <div id="fontOk" class="ok"></div>
-  <div id="fontWarn" class="warn"></div>
+      <label for="mauKe">Mẫu dòng kẻ</label>
+      <select id="mauKe">
+        <option value="3">3 đường: trên, giữa, chân (giống mẫu)</option>
+        <option value="4">4 đường: thêm đường dưới cho g, y, p, q</option>
+        <option value="1">Chỉ đường chân</option>
+      </select>
+      <div id="giuaWrap"><label for="giua">Đường giữa</label>
+      <select id="giua">
+        <option value="auto">Theo mẫu (dòng hoa: chính giữa, dòng thường: đầu chữ thường)</option>
+        <option value="half">Luôn ở chính giữa</option>
+        <option value="x">Luôn ở đầu chữ thường</option>
+      </select></div>
+      <label class="chk"><input id="emptyRow" type="checkbox"> Thêm 1 dòng trống cuối mỗi nhóm</label>
+    </details>
+  </section>
 
-  <div class="btns">
-    <button id="btnPrint">🖨️ In trang này</button>
-    <button id="btnDocx" class="sec">⬇️ Tải file Word (.docx)</button>
-    <button id="btnPng" class="sec">⬇️ Tải ảnh (.png)</button>
-  </div>
+  <details class="sec-box" id="setup">
+    <summary><h2>② Cài đặt ban đầu <small>(chỉ làm 1 lần)</small></h2></summary>
+    <div id="fontOk" class="ok"></div>
+    <div id="fontWarn" class="warn"></div>
+    <div class="fontDl">
+      <b>Bước 1:</b> <a href="https://www.wfonts.com/font/vni-avo" target="_blank" rel="noopener">⬇️ Tải font VNI-Avo</a>
+      <span class="hint">(dự phòng: <a href="https://blogfonts.com/vni-avo.font" target="_blank" rel="noopener">link 2</a>)</span>, giải nén nếu là file .zip.<br>
+      <b>Bước 2:</b>
+      <ul>
+        <li><b>Máy tính:</b> chuột phải file .ttf → <i>Install</i>, rồi tải lại trang (F5).</li>
+        <li><b>Điện thoại</b> / không cài được: chọn file .ttf ở đây 👇</li>
+      </ul>
+      <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2">
+      <div class="hint">Font của VNI, các trang trên cho tải miễn phí để dùng cá nhân.</div>
+    </div>
+    <label for="font">Tên font</label>
+    <input id="font" type="text" value="VNI-Avo">
+    <label class="chk"><input id="vni" type="checkbox" checked> Tự đổi dấu sang mã VNI</label>
+    <div class="hint">Cứ gõ có dấu bình thường bằng Unikey (Unicode), trang tự đổi để font VNI hiện đúng dấu.</div>
+  </details>
 </div>
+
+<select id="cheDo" hidden><option value="trace">trace</option><option value="first">first</option><option value="lines">lines</option></select>
+<select id="kieu" hidden><option value="dot">dot</option><option value="dash">dash</option><option value="line">line</option></select>
 
 <div id="pageWrap"><canvas id="page"></canvas></div>
 <img id="printImg" alt="">
@@ -190,24 +220,36 @@ function hline(x0, x1, y, color, wMM, dash) {
   ctx.setLineDash(dash ? dash.map(d => d * MM) : []); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore();
 }
 
-// ===== Single-stroke centre line of a glyph (Zhang-Suen thinning) =====
+// ===== Single-stroke centre line of a glyph =====
+// 1) render glyph, 2) Zhang-Suen thinning, 3) prune small spurs,
+// 4) trace pixel paths, 5) extend open ends to the real stroke end, 6) smooth.
 const skCache = new Map();
-function skeleton(text, size, fam, kieu) {
-  const key = [text, size, fam, kieu].join('|');
+function skeleton(text, size, fam) {
+  const key = [text, size, fam].join('|');
   if (skCache.has(key)) return skCache.get(key);
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
   g.font = `${size}px ${fam}`;
   const m = g.measureText(text);
-  const k = Math.min(1, 220 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent || size)); // work resolution
-  const pad = 6, asc = Math.ceil(m.actualBoundingBoxAscent * k) + pad;
+  const k = 240 / Math.max(1, size);                     // work resolution: 240px per em
+  const pad = 8, asc = Math.ceil(m.actualBoundingBoxAscent * k) + pad;
   const w = Math.ceil((m.actualBoundingBoxRight + m.actualBoundingBoxLeft + 4) * k) + pad * 2;
   const h = asc + Math.ceil(m.actualBoundingBoxDescent * k) + pad;
   c.width = w; c.height = h;
   g.font = `${size * k}px ${fam}`; g.fillStyle = '#000';
   const ox = pad + m.actualBoundingBoxLeft * k;
   g.fillText(text, ox, asc);
-  const data = g.getImageData(0, 0, w, h).data, b = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) b[i] = data[i * 4 + 3] > 110 ? 1 : 0;
+  const data = g.getImageData(0, 0, w, h).data, N = w * h;
+  const mask = new Uint8Array(N);
+  for (let i = 0; i < N; i++) mask[i] = data[i * 4 + 3] > 110 ? 1 : 0;
+  // distance to background (chamfer 3-4, /3 = px)
+  const dist = new Float32Array(N);
+  for (let i = 0; i < N; i++) dist[i] = mask[i] ? 1e9 : 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!mask[i]) continue;
+    dist[i] = Math.min(dist[i], dist[i - 1] + 3, dist[i - w] + 3, dist[i - w - 1] + 4, dist[i - w + 1] + 4); }
+  for (let y = h - 2; y > 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; if (!mask[i]) continue;
+    dist[i] = Math.min(dist[i], dist[i + 1] + 3, dist[i + w] + 3, dist[i + w + 1] + 4, dist[i + w - 1] + 4); }
+  // thinning
+  const b = mask.slice();
   let changed = true;
   while (changed) {
     changed = false;
@@ -226,22 +268,113 @@ function skeleton(text, size, fam, kieu) {
       if (del.length) changed = true;
     }
   }
-  // place points: every skeleton pixel for a thin line, evenly spaced dots otherwise
-  const capPx = 220, gapPx = kieu === 'dot' ? capPx * 0.045 : 0, pts = [], grid = new Map();
-  const cell = Math.max(1, gapPx);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!b[y * w + x]) continue;
-    if (gapPx) {
-      const gx = Math.floor(x / cell), gy = Math.floor(y / cell); let near = false;
-      for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1 && !near; dx++)
-        for (const [qx, qy] of grid.get((gx + dx) + ',' + (gy + dy)) || []) if ((qx - x) ** 2 + (qy - y) ** 2 < gapPx * gapPx) { near = true; break; }
-      if (near) continue;
-      const kk = gx + ',' + gy; if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push([x, y]);
+  const NB = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1];
+  const deg = i => { let d = 0; for (const o of NB) d += b[i + o]; return d; };
+  // typical half stroke width
+  const rs = []; for (let i = 0; i < N; i++) if (b[i]) rs.push(dist[i] / 3);
+  rs.sort((p, q) => p - q);
+  const R = rs.length ? rs[rs.length >> 1] : 4;
+  // prune spurs: branches from an end point to a junction shorter than ~1.3 R
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < N; i++) {
+      if (!b[i] || deg(i) !== 1) continue;
+      const path = [i]; let cur = i, prev = -1, hitJunction = false;
+      while (path.length <= R * 1.3) {
+        let next = -1;
+        for (const o of NB) { const j = cur + o; if (b[j] && j !== prev && !path.includes(j)) { next = j; break; } }
+        if (next < 0) break;
+        if (deg(next) > 2) { hitJunction = true; break; }
+        prev = cur; cur = next; path.push(cur);
+      }
+      if (hitJunction && path.length <= R * 1.3) for (const j of path) b[j] = 0;
     }
-    pts.push([(x - ox) / k, (y - asc) / k]);
   }
-  skCache.set(key, pts);
-  return pts;
+  // trace paths
+  const seen = new Uint8Array(N), paths = [];
+  const order = [];
+  for (let i = 0; i < N; i++) if (b[i]) order.push(i);
+  order.sort((p, q) => (deg(p) === 1 ? 0 : 1) - (deg(q) === 1 ? 0 : 1)); // start from end points
+  for (const s0 of order) {
+    if (seen[s0]) continue;
+    const path = [s0]; seen[s0] = 1; let cur = s0;
+    for (;;) {
+      let next = -1;
+      for (const o of [-w, 1, w, -1, -w - 1, -w + 1, w - 1, w + 1]) { const j = cur + o; if (b[j] && !seen[j]) { next = j; break; } }
+      if (next < 0) {
+        for (const o of NB) { const j = cur + o; if (b[j] && seen[j] && j !== path[path.length - 2] && !path.includes(j)) { path.push(j); break; } }
+        break;
+      }
+      seen[next] = 1; path.push(next); cur = next;
+    }
+    // connect start to an already traced neighbour (junction) as well
+    if (deg(s0) > 1) for (const o of NB) { const j = s0 + o; if (b[j] && seen[j] && !path.includes(j)) { path.unshift(j); break; } }
+    paths.push(path.map(i => [i % w, (i / w) | 0]));
+  }
+  // extend open ends to the real end of the stroke
+  const inside = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi >= 0 && yi >= 0 && xi < w && yi < h && mask[yi * w + xi]; };
+  const extend = (pts, atStart) => {
+    const arr = atStart ? pts.slice().reverse() : pts.slice();
+    const e0 = arr[arr.length - 1];
+    if (deg(e0[1] * w + e0[0]) !== 1) return;
+    // the last ~R px of a thinned stroke bends towards the corners of the stroke end: drop it
+    const trim = Math.round(R * 0.9);
+    if (arr.length > trim + 6) arr.length -= trim;
+    const e = arr[arr.length - 1];
+    const back = arr[Math.max(0, arr.length - 1 - Math.max(3, Math.round(R * 1.6)))];
+    let dx = e[0] - back[0], dy = e[1] - back[1]; const L = Math.hypot(dx, dy); if (L < 1) return;
+    dx /= L; dy /= L;
+    let t = 0; while (t < R * 4 && inside(e[0] + dx * (t + 0.5), e[1] + dy * (t + 0.5))) t += 0.5;
+    t = Math.max(0, t - R * 0.45);
+    if (t > 0.5) arr.push([e[0] + dx * t, e[1] + dy * t]);
+    const res = atStart ? arr.reverse() : arr;
+    pts.length = 0; for (const q of res) pts.push(q);
+  };
+  const out = [];
+  for (const pts of paths) {
+    if (pts.length >= 3) { extend(pts, false); extend(pts, true); }
+    // smooth (keep end points)
+    let sm = pts;
+    for (let it = 0; it < 2; it++) sm = sm.map((p, i) => (i === 0 || i === sm.length - 1) ? p :
+      [(sm[i - 1][0] + 2 * p[0] + sm[i + 1][0]) / 4, (sm[i - 1][1] + 2 * p[1] + sm[i + 1][1]) / 4]);
+    out.push(sm.map(([x, y]) => [(x - ox) / k, (y - asc) / k]));
+  }
+  skCache.set(key, out);
+  return out;
+}
+
+// draw one tracing glyph from its centre-line paths
+function drawTrace(paths, x, y, kieu, size) {
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = '#6f747c';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (kieu === 'dot') {
+    const gap = size * 0.055, r = Math.max(0.3 * MM, size * 0.017), placed = [];
+    ctx.beginPath();
+    for (const p of paths) {
+      let acc = gap; // place a dot at the very start of each stroke
+      for (let i = 0; i < p.length; i++) {
+        if (i > 0) acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+        const isEnd = i === p.length - 1;
+        if (acc >= gap || (isEnd && acc > gap * 0.55)) {
+          const px = x + p[i][0], py = y + p[i][1];
+          if (placed.some(([qx, qy]) => (qx - px) ** 2 + (qy - py) ** 2 < (gap * 0.6) ** 2)) continue;
+          placed.push([px, py]); acc = 0;
+          ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, Math.PI * 2);
+        }
+      }
+    }
+    ctx.fill();
+  } else {
+    ctx.lineWidth = kieu === 'dash' ? Math.max(0.35 * MM, size * 0.016) : Math.max(0.3 * MM, size * 0.012);
+    if (kieu === 'dash') ctx.setLineDash([size * 0.07, size * 0.05]);
+    for (const p of paths) {
+      ctx.beginPath(); ctx.moveTo(x + p[0][0], y + p[0][1]);
+      if (p.length === 1) ctx.lineTo(x + p[0][0] + 0.01, y + p[0][1]);
+      for (let i = 1; i < p.length; i++) ctx.lineTo(x + p[i][0], y + p[i][1]);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 // ===== Render =====
@@ -254,6 +387,7 @@ function render() {
   const conv = s => useVni ? VNI(s) : s;
 
   $('fontWarn').style.display = installed ? 'none' : 'block';
+  if (!installed && !$('setup').dataset.touched) $('setup').open = true;
   $('fontWarn').innerHTML = installed ? '' :
     `Máy này chưa cài font <b>${fontName || '(trống)'}</b> nên trang đang tạm dùng font Arial. ` +
     `Hãy cài font vào máy rồi tải lại trang (F5), hoặc chọn file font ở ô ngay trên.`;
@@ -263,7 +397,7 @@ function render() {
   const hoa = $('hoa').value, thuong = $('thuong').value, tu = $('tu').value.trim();
   if ($('autoTitle').checked) $('tieude').value = Array.from(thuong).length > 1 ? hoa : `Letter ${hoa}${thuong}`;
   const title = $('tieude').value;
-  if (!['dot', 'line', 'gray'].includes($('kieu').value)) $('kieu').value = 'dot';
+  if (!['dot', 'dash', 'line'].includes($('kieu').value)) $('kieu').value = 'dot';
   const kieu = $('kieu').value;
   const cheDo = $('cheDo').value;
   const mauKe = $('mauKe').value, giua = $('giua').value;
@@ -285,6 +419,7 @@ function render() {
   const fx = 1 * MM, fy = 7 * MM, fw = PAGE_W - 2 * MM, fh = PAGE_H - 9 * MM;
   roundRect(fx, fy, fw, fh, 6 * MM); ctx.lineWidth = 0.5 * MM; ctx.strokeStyle = '#555'; ctx.stroke();
   if (title) pill(title, PAGE_W / 2, fy, 5.5);
+  if ($('tenHS').checked) { ctx.font = `${3.6 * MM}px Arial`; ctx.fillStyle = '#666'; ctx.fillText('Name: ..............................', 6 * MM, fy + 6 * MM); }
 
   const left = 5 * MM, right = PAGE_W - 5 * MM;
 
@@ -328,9 +463,15 @@ function render() {
     const text = conv(g.txt);
     ctx.font = `${size}px ${fam}`;
     const tw = ctx.measureText(text).width;
-    const gap = g.isWord ? Math.max(8 * MM, tw * 0.25) : Math.max(5 * MM, tw * 0.55);
     const startX = left + 3 * MM;
-    const count = Math.max(1, Math.floor((right - startX + gap) / (tw + gap)));
+    let gap = g.isWord ? Math.max(8 * MM, tw * 0.25) : Math.max(5 * MM, tw * 0.55);
+    let count = Math.max(1, Math.floor((right - startX + gap) / (tw + gap)));
+    const want = Math.max(1, +$('nMoiDong').value || 8);
+    if (Array.from(g.txt).length === 1 && !g.isWord) {   // single letter: fixed count per row, spread evenly
+      count = want;
+      gap = (right - 2 * MM - startX - count * tw) / Math.max(1, count - 1);
+      if (gap < tw * 0.25) { count = Math.max(1, Math.floor((right - startX + tw * 0.25) / (tw * 1.25))); gap = (right - 2 * MM - startX - count * tw) / Math.max(1, count - 1); }
+    }
     for (let r = 0; r < g.n; r++) {
       const top = y + pitch * 0.12, baseY = top + cap;
       const allCaps = !g.isWord && g.txt === g.txt.toUpperCase() && g.txt !== g.txt.toLowerCase();
@@ -346,13 +487,7 @@ function render() {
         for (let i = 0; i < count; i++) {
           const x = startX + i * (tw + gap);
           if (i === 0) { ctx.fillStyle = '#000'; ctx.fillText(text, x, baseY); if (cheDo === 'first') break; continue; }
-          if (kieu === 'gray') { ctx.fillStyle = '#c4c7cc'; ctx.fillText(text, x, baseY); continue; }
-          const sk = skeleton(text, size, fam, kieu);
-          ctx.fillStyle = '#7d828a';
-          const r = (kieu === 'dot' ? 0.32 : 0.2) * MM;
-          ctx.beginPath();
-          for (const [px, py] of sk) { ctx.moveTo(x + px + r, baseY + py); ctx.arc(x + px, baseY + py, r, 0, Math.PI * 2); }
-          ctx.fill();
+          drawTrace(skeleton(text, size, fam), x, baseY, kieu, size);
           ctx.font = `${size}px ${fam}`;
         }
       }
@@ -413,7 +548,7 @@ $('chu').addEventListener('input', () => {
   save(); render();
 });
 $('tieude').addEventListener('input', () => { $('autoTitle').checked = false; save(); render(); });
-for (const id of ['hoa', 'thuong', 'tu', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'mauKe', 'giua', 'emptyRow', 'font', 'vni', 'autoTitle'])
+for (const id of ['hoa', 'thuong', 'tu', 'nHoa', 'nThuong', 'nTu', 'nMoiDong', 'tenHS', 'kieu', 'cheDo', 'mauKe', 'giua', 'emptyRow', 'font', 'vni', 'autoTitle'])
   $(id).addEventListener('input', () => { save(); render(); });
 $('anh').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) { picture = null; render(); return; }
@@ -423,13 +558,22 @@ $('btnPrint').onclick = () => { $('printImg').src = cv.toDataURL('image/png'); s
 $('btnPng').onclick = () => cv.toBlob(b => download(b, fileBase() + '.png'));
 $('btnDocx').onclick = () => cv.toBlob(async b => download(buildDocx(new Uint8Array(await b.arrayBuffer())), fileBase() + '.docx'));
 
-const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'mauKe', 'giua', 'font'];
-const CHKS = ['emptyRow', 'vni', 'autoTitle'];
+const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'nMoiDong', 'kieu', 'cheDo', 'mauKe', 'giua', 'font'];
+const CHKS = ['emptyRow', 'vni', 'autoTitle', 'tenHS'];
 function save() {
   const o = {}; KEYS.forEach(k => o[k] = $(k).value); CHKS.forEach(k => o[k] = $(k).checked);
-  try { localStorage.setItem('tapviet', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem('tapviet2', JSON.stringify(o)); } catch (e) {}
 }
-try { const o = JSON.parse(localStorage.getItem('tapviet') || 'null'); if (o) { KEYS.forEach(k => o[k] != null && ($(k).value = o[k])); CHKS.forEach(k => o[k] != null && ($(k).checked = o[k])); } } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('tapviet2') || 'null'); if (o) { KEYS.forEach(k => o[k] != null && ($(k).value = o[k])); CHKS.forEach(k => o[k] != null && ($(k).checked = o[k])); } } catch (e) {}
+
+// ===== Radio cards <-> hidden selects =====
+document.querySelectorAll('.cards').forEach(box => {
+  const sel = $(box.dataset.for);
+  box.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { sel.value = r.value; save(); render(); }));
+});
+function syncCards() { document.querySelectorAll('.cards').forEach(box => { const v = $(box.dataset.for).value; box.querySelectorAll('input').forEach(r => r.checked = r.value === v); }); }
+syncCards();
+$('setup').querySelector('summary').addEventListener('click', () => $('setup').dataset.touched = '1');
 
 // ===== Uploaded font (kept in localStorage) =====
 async function loadFontData(b64, family) {
