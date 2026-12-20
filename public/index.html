@@ -16,6 +16,9 @@
   .row3 { display: flex; gap: 6px; } .row3 > div { flex: 1; }
   .hint { font-size: 12px; color: #666; margin-top: 4px; line-height: 1.4; }
   .warn { font-size: 12px; color: #b00020; background: #fdecee; border-radius: 8px; padding: 8px; margin-top: 8px; display: none; line-height: 1.4; }
+  .fontDl { background: #f3f7ff; border: 1px solid #d6e2fb; border-radius: 8px; padding: 10px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
+  .fontDl a { color: #1d4ed8; font-weight: bold; }
+  .fontDl ol { margin: 6px 0; padding-left: 18px; }
   .ok { font-size: 12px; color: #1b6e2e; margin-top: 4px; }
   .btns { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
   button { padding: 11px; font-size: 15px; border: 0; border-radius: 8px; cursor: pointer; background: #2563eb; color: #fff; font-weight: bold; }
@@ -93,7 +96,18 @@
 
   <label for="font">Font chữ</label>
   <input id="font" type="text" value="VNI-Avo">
-  <div class="hint">Máy chưa có font? Chọn file font (.ttf) ở đây, trang sẽ nhớ font cho những lần sau:</div>
+  <div class="fontDl">
+    <b>Chưa có font VNI-Avo?</b>
+    <a href="https://www.wfonts.com/font/vni-avo" target="_blank" rel="noopener">⬇️ Tải font VNI-Avo</a>
+    <span class="hint">(dự phòng: <a href="https://blogfonts.com/vni-avo.font" target="_blank" rel="noopener">link 2</a>)</span>
+    <ol>
+      <li>Tải về rồi giải nén (nếu là file .zip).</li>
+      <li><b>Máy tính:</b> bấm chuột phải vào file .ttf → <i>Install</i>, rồi tải lại trang này (F5).</li>
+      <li><b>Điện thoại</b> hoặc không cài được: chọn file .ttf ở ô ngay dưới.</li>
+    </ol>
+    <div class="hint">Font của VNI, các trang trên cho tải miễn phí để dùng cá nhân.</div>
+  </div>
+  <div class="hint">Chọn file font (.ttf), trang sẽ nhớ font cho những lần sau:</div>
   <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2">
   <label class="chk"><input id="vni" type="checkbox" checked> Tự đổi dấu tiếng Việt sang mã VNI</label>
   <div class="hint">Cứ gõ có dấu bình thường bằng Unikey (bảng mã Unicode), trang sẽ tự đổi sang mã VNI để font VNI hiện đúng dấu.</div>
