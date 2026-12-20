@@ -431,9 +431,10 @@ function skeleton(text, size, fam) {
 // chars: [{x0, x1, upper}] ink ranges of the base letters; capital letters are scaled evenly to the band.
 function warpPaths(paths, X, A, H, C, chars) {
   const k = (H / 2) / Math.max(1e-6, A - X), kc = H / Math.max(1e-6, C);
-  const minU = {}, sx = {}, n = {};
+  const minU = {}, maxU = {}, sx = {}, n = {};
   for (const p of paths) for (const [x, y] of p) {
     const u = -y; if (minU[p.comp] === undefined || u < minU[p.comp]) minU[p.comp] = u;
+    if (maxU[p.comp] === undefined || u > maxU[p.comp]) maxU[p.comp] = u;
     sx[p.comp] = (sx[p.comp] || 0) + x; n[p.comp] = (n[p.comp] || 0) + 1;
   }
   const isUpper = c => { const cx = sx[c] / n[c]; const ch = chars.find(r => cx >= r.x0 && cx < r.x1) || chars[chars.length - 1]; return !!(ch && ch.upper); };
@@ -444,6 +445,7 @@ function warpPaths(paths, X, A, H, C, chars) {
     if (up) q = m > C * 0.95 ? p.map(([x, y]) => [x, y - (H - C)])        // mark above a capital: move up with it
                              : p.map(([x, y]) => [x, y < 0 ? y * kc : y]); // capital letter: even scale
     else if (m > X * 1.08) q = p.map(([x, y]) => [x, y]);                 // tone mark / dot above a small letter
+    else if (maxU[p.comp] < A * 0.9) q = p.map(([x, y]) => [x, y]);       // small letter with a small bump (horn of ơ, ư): keep
     else q = p.map(([x, y]) => [x, -map(-y)]);                            // small letter: kid-print warp
     q.comp = p.comp; return q;
   });
