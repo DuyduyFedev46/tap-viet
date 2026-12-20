@@ -180,7 +180,7 @@ function render() {
   if (installed && isVniFont && !$('vni').checked) $('fontOk').textContent += ' – chú ý: chữ có dấu có thể hiện sai';
 
   const hoa = $('hoa').value, thuong = $('thuong').value, tu = $('tu').value.trim();
-  if ($('autoTitle').checked) $('tieude').value = `Letter ${hoa}${thuong}`;
+  if ($('autoTitle').checked) $('tieude').value = Array.from(thuong).length > 1 ? hoa : `Letter ${hoa}${thuong}`;
   const title = $('tieude').value;
   const kieu = $('kieu').value;
   const cheDo = $('cheDo').value;
@@ -205,12 +205,16 @@ function render() {
 
   // ---- Header: big letters + picture
   const hTop = 15 * MM, hCap = 30 * MM;
-  const bigSize = hCap / ascR, base = hTop + hCap;
-  ctx.font = `${bigSize}px ${fam}`; ctx.fillStyle = '#000';
+  const boxW = 62 * MM, boxH = 36 * MM, boxX = right - boxW - 4 * MM, boxY = 12 * MM;
   const bigText = conv(hoa) + '  ' + conv(thuong);
+  let bigSize = hCap / ascR;
+  ctx.font = `${bigSize}px ${fam}`;
+  const maxW = boxX - 6 * MM - (left + 6 * MM), bw = ctx.measureText(bigText).width;
+  if (bw > maxW) bigSize *= maxW / bw;
+  const base = hTop + hCap;
+  ctx.font = `${bigSize}px ${fam}`; ctx.fillStyle = '#000';
   ctx.fillText(bigText, left + 6 * MM, base);
 
-  const boxW = 62 * MM, boxH = 36 * MM, boxX = right - boxW - 4 * MM, boxY = 12 * MM;
   if (picture) {
     const s = Math.min(boxW / picture.width, boxH / picture.height);
     const w = picture.width * s, h = picture.height * s;
