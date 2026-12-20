@@ -5,42 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tạo trang tập viết A4</title>
 <style>
+  /* Tool UI: calm, trust-first. One accent (cobalt). Radius rule: controls 8px, groups 12px, chips full pill. */
+  :root {
+    --bg: #f4f5f7; --surface: #ffffff; --surface-2: #f8f9fb; --line: #dfe3e8; --line-strong: #c3c9d1;
+    --text: #1c2128; --text-2: #4a535e; --text-3: #5f6873;
+    --accent: #1d4ed8; --accent-soft: #eaf0fd; --accent-text: #ffffff;
+    --ok: #166534; --ok-soft: #e8f5ec; --warn: #9f1d1d; --warn-soft: #fcecec;
+    --r: 8px; --r-group: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181c; --surface: #1d2126; --surface-2: #23282e; --line: #333a42; --line-strong: #4a525c;
+      --text: #e8ebef; --text-2: #b9c0c8; --text-3: #a3abb5;
+      --accent: #6b93f5; --accent-soft: #233150; --accent-text: #0f1420;
+      --ok: #7fd49a; --ok-soft: #1c3325; --warn: #f19a9a; --warn-soft: #3a2020;
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Arial, sans-serif; background: #eef1f5; color: #222; display: flex; gap: 20px; padding: 20px; align-items: flex-start; }
-  #panel { width: 360px; flex: none; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.08); position: sticky; top: 20px; }
-  #panel h1 { font-size: 18px; margin: 0 0 14px; }
-  label { display: block; font-size: 13px; font-weight: bold; margin: 12px 0 4px; }
-  input[type=text], input[type=number], select { width: 100%; padding: 8px 10px; font-size: 16px; border: 1px solid #c9ced6; border-radius: 8px; }
-  input#chu { font-size: 28px; text-align: center; }
-  .row2 { display: flex; gap: 8px; } .row2 > div { flex: 1; }
-  .row3 { display: flex; gap: 6px; } .row3 > div { flex: 1; }
-  .hint { font-size: 12px; color: #666; margin-top: 4px; line-height: 1.4; }
-  .warn { font-size: 12px; color: #b00020; background: #fdecee; border-radius: 8px; padding: 8px; margin-top: 8px; display: none; line-height: 1.4; }
-  .fontDl { background: #f3f7ff; border: 1px solid #d6e2fb; border-radius: 8px; padding: 10px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
-  .fontDl a { color: #1d4ed8; font-weight: bold; }
-  .fontDl ol { margin: 6px 0; padding-left: 18px; }
-  .sec-box { border: 1px solid #e3e7ee; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-  .sec-box h2 { font-size: 15px; margin: 0 0 4px; display: inline; }
-  .sec-box h2 small { font-weight: normal; color: #666; font-size: 12px; }
-  summary { cursor: pointer; font-size: 14px; font-weight: bold; }
-  #more { margin-top: 14px; border-top: 1px dashed #d5dae2; padding-top: 10px; }
-  .cards { display: flex; gap: 6px; }
-  .card { flex: 1; margin: 0; font-weight: normal; cursor: pointer; }
-  .card input { display: none; }
-  .card span { display: block; border: 2px solid #d5dae2; border-radius: 8px; padding: 7px 6px; text-align: center; font-size: 13px; height: 100%; }
-  .card small { display: block; color: #666; font-size: 11px; margin-top: 2px; }
-  .card input:checked + span { border-color: #2563eb; background: #eef4ff; }
-  .btns .row2 button { flex: 1; }
-  .fontDl ul { margin: 4px 0 6px; padding-left: 18px; }
-  .ok { font-size: 12px; color: #1b6e2e; margin-top: 4px; }
-  .btns { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
-  button { padding: 11px; font-size: 15px; border: 0; border-radius: 8px; cursor: pointer; background: #2563eb; color: #fff; font-weight: bold; }
-  button.sec { background: #e5e9f0; color: #222; }
-  .chk { font-weight: normal; display: flex; align-items: center; gap: 6px; }
-  #pageWrap { flex: 1; display: flex; justify-content: center; width: 100%; min-width: 0; }
-  #page { width: 100%; max-width: 760px; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.15); }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text);
+    display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 24px; padding: 24px; align-items: start; }
+  #panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-group); padding: 20px; position: sticky; top: 24px;
+    max-height: calc(100dvh - 48px); overflow-y: auto; }
+  #panel h1 { font-size: 19px; line-height: 1.25; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .lead { font-size: 13px; color: var(--text-3); margin: 0 0 18px; }
+  .step { font-size: 15px; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .step .num { width: 22px; height: 22px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 12px; display: grid; place-items: center; flex: none; }
+  .field { margin-bottom: 16px; }
+  label, .lbl { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin: 0 0 6px; }
+  input[type=text], input[type=number], select { width: 100%; padding: 9px 11px; font: inherit; font-size: 15px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--line-strong); border-radius: var(--r); }
+  input::placeholder { color: var(--text-3); }
+  input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .card input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input#chu { font-size: 30px; text-align: center; padding: 10px; font-weight: 600; }
+  input[type=file] { font: inherit; font-size: 13px; color: var(--text-2); max-width: 100%; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hint { font-size: 12px; color: var(--text-3); margin-top: 6px; line-height: 1.45; }
+  .cards { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .card { margin: 0; font-weight: 400; cursor: pointer; }
+  .card input { position: absolute; opacity: 0; pointer-events: none; }
+  .card span { display: block; height: 100%; border: 1px solid var(--line-strong); border-radius: var(--r); padding: 9px 6px; text-align: center;
+    font-size: 13px; font-weight: 600; color: var(--text); background: var(--surface); transition: border-color .15s, background .15s; }
+  .card small { display: block; color: var(--text-3); font-size: 11.5px; font-weight: 400; margin-top: 2px; line-height: 1.3; }
+  .card:hover span { border-color: var(--accent); }
+  .card input:checked + span { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .cards.small span { padding: 6px; font-size: 12.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips:empty { display: none; }
+  .chips button { padding: 4px 12px; font-size: 13px; font-weight: 400; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; }
+  .chips button:hover { border-color: var(--accent); }
+  .chips button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button { font: inherit; padding: 11px 14px; font-size: 15px; border: 1px solid transparent; border-radius: var(--r); cursor: pointer;
+    background: var(--accent); color: var(--accent-text); font-weight: 600; white-space: nowrap; transition: transform .1s, filter .15s; }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: scale(.98); }
+  button.sec { background: var(--surface); color: var(--text); border-color: var(--line-strong); }
+  .btns { display: grid; gap: 8px; margin: 20px 0 4px; }
+  .chk { font-weight: 400; display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 8px 0 0; color: var(--text); }
+  .chk input { width: 16px; height: 16px; accent-color: var(--accent); }
+  details { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
+  summary { cursor: pointer; font-size: 14px; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2);
+    transform: rotate(-45deg); transition: transform .15s; flex: none; margin-right: 2px; }
+  details[open] > summary::before { transform: rotate(45deg); }
+  .group { margin-top: 14px; }
+  .group-title { font-size: 12px; font-weight: 600; color: var(--text-2); margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  #setup summary .badge { margin-left: auto; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.no { background: var(--warn-soft); color: var(--warn); }
+  .ok { font-size: 13px; color: var(--ok); margin-top: 10px; }
+  .warn { font-size: 13px; color: var(--warn); background: var(--warn-soft); border-radius: var(--r); padding: 10px 12px; margin-top: 12px; display: none; line-height: 1.45; }
+  .fontDl { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; margin: 12px 0 16px; font-size: 13.5px; line-height: 1.55; }
+  .fontDl ol { margin: 0; padding-left: 20px; }
+  .fontDl li { margin-bottom: 8px; }
+  .fontDl a { color: var(--accent); font-weight: 600; }
+  .fontDl .dl { display: inline-block; margin: 4px 0; padding: 6px 12px; border-radius: var(--r); background: var(--accent); color: var(--accent-text); text-decoration: none; }
+  #pageWrap { display: flex; justify-content: center; min-width: 0; }
+  #page { width: 100%; max-width: 780px; background: #fff; border-radius: 4px; box-shadow: 0 1px 2px rgba(28,33,40,.06), 0 8px 28px rgba(28,33,40,.10); }
   #printImg { display: none; }
-  @media (max-width: 800px) { body { flex-direction: column; padding: 10px; } #panel { width: 100%; position: static; } }
+  @media (max-width: 860px) { body { grid-template-columns: 1fr; padding: 12px; gap: 14px; } #panel { position: static; max-height: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   @page { size: A4; margin: 11.5mm 8mm; }
   @media print {
     body { background: #fff; padding: 0; display: block; }
@@ -51,104 +96,132 @@
 </head>
 <body>
 <div id="panel">
-  <h1>✏️ Tạo trang tập viết A4</h1>
+  <h1>Tạo trang tập viết A4</h1>
+  <p class="lead">Gõ chữ, chọn kiểu trang, rồi in.</p>
 
-  <section class="sec-box">
-    <h2>① Sử dụng</h2>
+  <section>
+    <h2 class="step"><span class="num">1</span>Sử dụng</h2>
 
-    <label for="chu">Gõ chữ cái hoặc từ</label>
-    <input id="chu" type="text" value="h" maxlength="12" autocomplete="off" placeholder="ví dụ: h, ă, ch, nhà">
-
-    <label>Loại trang</label>
-    <div class="cards" data-for="cheDo">
-      <label class="card"><input type="radio" name="r_cheDo" value="trace"><span><b>Có nét để đồ</b><small>chữ mẫu + chữ chấm để tô</small></span></label>
-      <label class="card"><input type="radio" name="r_cheDo" value="first"><span><b>Chữ đầu + dòng kẻ</b><small>bé tự viết theo chữ mẫu</small></span></label>
-      <label class="card"><input type="radio" name="r_cheDo" value="lines"><span><b>Chỉ dòng kẻ</b><small>trang trống để viết</small></span></label>
+    <div class="field">
+      <label for="chu">Chữ cái hoặc từ</label>
+      <input id="chu" type="text" value="h" maxlength="12" autocomplete="off" placeholder="h, ă, ch, nhà">
     </div>
 
-    <div id="kieuWrap">
-      <label>Kiểu nét để tô</label>
-      <div class="cards" data-for="kieu">
-        <label class="card"><input type="radio" name="r_kieu" value="dot"><span><b>Chấm chấm</b><small>như mẫu Cc</small></span></label>
-        <label class="card"><input type="radio" name="r_kieu" value="dash"><span><b>Nét đứt</b><small>như mẫu Dd</small></span></label>
-        <label class="card"><input type="radio" name="r_kieu" value="line"><span><b>Nét liền mảnh</b><small>như mẫu Hh</small></span></label>
+    <div class="field">
+      <span class="lbl">Loại trang</span>
+      <div class="cards" data-for="cheDo">
+        <label class="card"><input type="radio" name="r_cheDo" value="trace"><span>Có nét để đồ<small>chữ mẫu và nét để tô</small></span></label>
+        <label class="card"><input type="radio" name="r_cheDo" value="first"><span>Chữ đầu dòng<small>bé tự viết theo mẫu</small></span></label>
+        <label class="card"><input type="radio" name="r_cheDo" value="lines"><span>Chỉ dòng kẻ<small>trang trống</small></span></label>
       </div>
     </div>
 
-    <label for="tu">Chữ dưới hình (không bắt buộc)</label>
-    <input id="tu" type="text" value="House" autocomplete="off" placeholder="ví dụ: House, Cá, Nhà">
-    <label for="anh">Hình minh họa (không bắt buộc)</label>
-    <input id="anh" type="file" accept="image/*">
+    <div class="field" id="kieuWrap">
+      <span class="lbl">Kiểu nét để tô</span>
+      <div class="cards" data-for="kieu">
+        <label class="card"><input type="radio" name="r_kieu" value="dot"><span>Chấm chấm<small>như mẫu Cc</small></span></label>
+        <label class="card"><input type="radio" name="r_kieu" value="dash"><span>Nét đứt<small>như mẫu Dd</small></span></label>
+        <label class="card"><input type="radio" name="r_kieu" value="line"><span>Nét liền<small>như mẫu Hh</small></span></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="tu">Chữ dưới hình</label>
+      <div class="cards small" data-for="lang">
+        <label class="card"><input type="radio" name="r_lang" value="en"><span>Gợi ý tiếng Anh</span></label>
+        <label class="card"><input type="radio" name="r_lang" value="vi"><span>Gợi ý tiếng Việt</span></label>
+      </div>
+      <input id="tu" type="text" value="House" autocomplete="off" placeholder="Tự gợi ý theo chữ cái" style="margin-top:8px">
+      <div id="goiY" class="chips"></div>
+    </div>
+
+    <div class="field">
+      <label for="anh">Hình minh họa <span style="font-weight:400;color:var(--text-3)">(không bắt buộc)</span></label>
+      <input id="anh" type="file" accept="image/*">
+    </div>
 
     <div class="btns">
-      <button id="btnPrint">🖨️ In trang này</button>
+      <button id="btnPrint">In trang này</button>
       <div class="row2">
-        <button id="btnDocx" class="sec">⬇️ File Word</button>
-        <button id="btnPng" class="sec">⬇️ Ảnh PNG</button>
+        <button id="btnDocx" class="sec">Tải file Word</button>
+        <button id="btnPng" class="sec">Tải ảnh PNG</button>
       </div>
     </div>
 
     <details id="more">
       <summary>Tùy chỉnh thêm</summary>
+
+      <div class="group-title">Nội dung</div>
       <div class="row2">
         <div><label for="hoa">Chữ hoa</label><input id="hoa" type="text" value="H"></div>
         <div><label for="thuong">Chữ thường</label><input id="thuong" type="text" value="h"></div>
       </div>
-      <div class="hint">Tự điền theo ô "Gõ chữ cái", sửa tay nếu muốn.</div>
-
-      <label for="tieude">Tiêu đề</label>
-      <input id="tieude" type="text" value="Letter Hh">
-      <label class="chk"><input id="autoTitle" type="checkbox" checked> Tự đặt theo chữ cái</label>
-      <label class="chk"><input id="tenHS" type="checkbox" checked> Có dòng "Name: ......" để ghi tên</label>
-
-      <label>Số dòng</label>
-      <div class="row3">
-        <div><div class="hint">Chữ hoa</div><input id="nHoa" type="number" min="0" max="8" value="4"></div>
-        <div><div class="hint">Chữ thường</div><input id="nThuong" type="number" min="0" max="8" value="4"></div>
-        <div><div class="hint">Từ dưới hình</div><input id="nTu" type="number" min="0" max="6" value="0"></div>
+      <div class="hint">Tự điền theo ô "Chữ cái hoặc từ". Sửa tay nếu cần.</div>
+      <div class="field" style="margin-top:12px">
+        <label for="tieude">Tiêu đề</label>
+        <input id="tieude" type="text" value="Letter Hh">
+        <label class="chk"><input id="autoTitle" type="checkbox" checked> Tự đặt theo chữ cái</label>
+        <label class="chk"><input id="tenHS" type="checkbox" checked> Có dòng ghi tên (Name)</label>
       </div>
-      <label for="nMoiDong">Số chữ mỗi dòng (với 1 chữ cái)</label>
-      <input id="nMoiDong" type="number" min="3" max="14" value="8">
 
-      <label for="mauKe">Mẫu dòng kẻ</label>
-      <select id="mauKe">
-        <option value="3">3 đường: trên, giữa, chân (giống mẫu)</option>
-        <option value="4">4 đường: thêm đường dưới cho g, y, p, q</option>
-        <option value="1">Chỉ đường chân</option>
-      </select>
-      <div id="giuaWrap"><label for="giua">Đường giữa</label>
-      <select id="giua">
-        <option value="auto">Theo mẫu (dòng hoa: chính giữa, dòng thường: đầu chữ thường)</option>
-        <option value="half">Luôn ở chính giữa</option>
-        <option value="x">Luôn ở đầu chữ thường</option>
-      </select></div>
+      <div class="group-title">Số dòng</div>
+      <div class="row3">
+        <div><label for="nHoa">Chữ hoa</label><input id="nHoa" type="number" min="0" max="8" value="4"></div>
+        <div><label for="nThuong">Chữ thường</label><input id="nThuong" type="number" min="0" max="8" value="4"></div>
+        <div><label for="nTu">Từ dưới hình</label><input id="nTu" type="number" min="0" max="6" value="0"></div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="nMoiDong">Số chữ mỗi dòng</label>
+        <input id="nMoiDong" type="number" min="3" max="14" value="8">
+        <div class="hint">Áp dụng khi gõ 1 chữ cái. Với từ, trang tự xếp vừa dòng.</div>
+      </div>
+
+      <div class="group-title">Dòng kẻ</div>
+      <div class="field">
+        <label for="mauKe">Mẫu dòng kẻ</label>
+        <select id="mauKe">
+          <option value="3">3 đường: trên, giữa, chân</option>
+          <option value="4">4 đường: thêm đường dưới cho g, y, p, q</option>
+          <option value="1">Chỉ đường chân</option>
+        </select>
+      </div>
+      <div class="field" id="giuaWrap">
+        <label for="giua">Đường giữa</label>
+        <select id="giua">
+          <option value="half">Luôn ở chính giữa</option>
+          <option value="auto">Dòng hoa ở giữa, dòng thường ở đầu chữ thường</option>
+          <option value="x">Luôn ở đầu chữ thường</option>
+        </select>
+      </div>
       <label class="chk"><input id="emptyRow" type="checkbox"> Thêm 1 dòng trống cuối mỗi nhóm</label>
     </details>
   </section>
 
-  <details class="sec-box" id="setup">
-    <summary><h2>② Cài đặt ban đầu <small>(chỉ làm 1 lần)</small></h2></summary>
+  <details id="setup">
+    <summary><span class="num" style="width:22px;height:22px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-size:12px;display:grid;place-items:center">2</span>Cài đặt ban đầu <span id="fontBadge" class="badge no">Chưa có font</span></summary>
+    <div class="hint">Chỉ cần làm một lần trên mỗi máy.</div>
     <div id="fontOk" class="ok"></div>
     <div id="fontWarn" class="warn"></div>
     <div class="fontDl">
-      <b>Bước 1:</b> <a href="https://www.wfonts.com/font/vni-avo" target="_blank" rel="noopener">⬇️ Tải font VNI-Avo</a>
-      <span class="hint">(dự phòng: <a href="https://blogfonts.com/vni-avo.font" target="_blank" rel="noopener">link 2</a>)</span>, giải nén nếu là file .zip.<br>
-      <b>Bước 2:</b>
-      <ul>
-        <li><b>Máy tính:</b> chuột phải file .ttf → <i>Install</i>, rồi tải lại trang (F5).</li>
-        <li><b>Điện thoại</b> / không cài được: chọn file .ttf ở đây 👇</li>
-      </ul>
-      <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2">
+      <ol>
+        <li>Tải font VNI-Avo<br><a class="dl" href="https://www.wfonts.com/font/vni-avo" target="_blank" rel="noopener">Tải font VNI-Avo</a>
+          <span class="hint">hoặc <a href="https://blogfonts.com/vni-avo.font" target="_blank" rel="noopener">link dự phòng</a>. Giải nén nếu là file .zip.</span></li>
+        <li><b>Máy tính:</b> chuột phải vào file .ttf, chọn <i>Install</i>, rồi tải lại trang (F5).</li>
+        <li><b>Điện thoại</b> hoặc không cài được: chọn file .ttf ở đây.<br><input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2"></li>
+      </ol>
       <div class="hint">Font của VNI, các trang trên cho tải miễn phí để dùng cá nhân.</div>
     </div>
-    <label for="font">Tên font</label>
-    <input id="font" type="text" value="VNI-Avo">
+    <div class="field">
+      <label for="font">Tên font</label>
+      <input id="font" type="text" value="VNI-Avo">
+    </div>
     <label class="chk"><input id="vni" type="checkbox" checked> Tự đổi dấu sang mã VNI</label>
-    <div class="hint">Cứ gõ có dấu bình thường bằng Unikey (Unicode), trang tự đổi để font VNI hiện đúng dấu.</div>
+    <div class="hint">Cứ gõ có dấu bằng Unikey như bình thường (bảng mã Unicode). Trang tự đổi để font VNI hiện đúng dấu.</div>
   </details>
 </div>
 
 <select id="cheDo" hidden><option value="trace">trace</option><option value="first">first</option><option value="lines">lines</option></select>
+<select id="lang" hidden><option value="en">en</option><option value="vi">vi</option></select>
 <select id="kieu" hidden><option value="dot">dot</option><option value="dash">dash</option><option value="line">line</option></select>
 
 <div id="pageWrap"><canvas id="page"></canvas></div>
@@ -388,14 +461,16 @@ function render() {
 
   $('fontWarn').style.display = installed ? 'none' : 'block';
   if (!installed && !$('setup').dataset.touched) $('setup').open = true;
+  $('fontBadge').className = 'badge ' + (installed ? 'ok' : 'no');
+  $('fontBadge').textContent = installed ? 'Font đã sẵn sàng' : 'Chưa có font';
   $('fontWarn').innerHTML = installed ? '' :
     `Máy này chưa cài font <b>${fontName || '(trống)'}</b> nên trang đang tạm dùng font Arial. ` +
-    `Hãy cài font vào máy rồi tải lại trang (F5), hoặc chọn file font ở ô ngay trên.`;
+    `Làm theo các bước bên dưới để cài font.`;
   $('fontOk').textContent = installed ? `✓ Đang dùng font ${fontName}` + (useVni ? ' (đã đổi sang mã VNI)' : '') : '';
-  if (installed && isVniFont && !$('vni').checked) $('fontOk').textContent += ' – chú ý: chữ có dấu có thể hiện sai';
+  if (installed && isVniFont && !$('vni').checked) $('fontOk').textContent += '. Chú ý: chữ có dấu có thể hiện sai';
 
   const hoa = $('hoa').value, thuong = $('thuong').value, tu = $('tu').value.trim();
-  if ($('autoTitle').checked) $('tieude').value = Array.from(thuong).length > 1 ? hoa : `Letter ${hoa}${thuong}`;
+  if ($('autoTitle').checked) $('tieude').value = Array.from(thuong).length > 1 ? hoa : ($('lang').value === 'vi' ? `Chữ ${hoa}${thuong}` : `Letter ${hoa}${thuong}`);
   const title = $('tieude').value;
   if (!['dot', 'dash', 'line'].includes($('kieu').value)) $('kieu').value = 'dot';
   const kieu = $('kieu').value;
@@ -541,12 +616,47 @@ function fileBase() { return 'Tap_viet_' + ($('hoa').value + $('thuong').value +
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
 // ===== Events =====
+// ===== Word suggestions for the picture label =====
+const GOI_Y = {
+  en: { a:['Apple','Ant','Airplane','Alligator'], b:['Ball','Bear','Banana','Bird'], c:['Cat','Cactus','Car','Cake'], d:['Dog','Duck','Drum','Dolphin'],
+    e:['Elephant','Egg','Eagle','Ear'], f:['Fish','Frog','Flower','Fox'], g:['Grapes','Giraffe','Goat','Guitar'], h:['House','Hat','Horse','Heart'],
+    i:['Ice cream','Igloo','Insect','Iguana'], j:['Juice','Jellyfish','Jacket','Jar'], k:['Kite','Key','Kangaroo','King'], l:['Lion','Leaf','Lemon','Lamp'],
+    m:['Monkey','Moon','Mouse','Milk'], n:['Nest','Nose','Nut','Nurse'], o:['Orange','Owl','Octopus','Onion'], p:['Pig','Pencil','Panda','Pizza'],
+    q:['Queen','Quilt','Quail','Question'], r:['Rabbit','Rainbow','Robot','Rose'], s:['Sun','Star','Snake','Sheep'], t:['Tiger','Tree','Train','Turtle'],
+    u:['Umbrella','Unicorn','Uniform','Up'], v:['Violin','Van','Vase','Volcano'], w:['Whale','Watch','Window','Water'], x:['Xylophone','X-ray','Box','Fox'],
+    y:['Yo-yo','Yak','Yacht','Yogurt'], z:['Zebra','Zoo','Zipper','Zero'] },
+  vi: { a:['Áo','Ao cá','Anh'], 'ă':['Ăn','Ẵm bé','Ăng-ten'], 'â':['Ấm','Âm nhạc','Ẩm'], b:['Bóng','Bò','Bút','Bé'], c:['Cá','Cây','Cam','Cò'],
+    d:['Dê','Dừa','Dép','Dâu'], 'đ':['Đèn','Đu đủ','Đồng hồ','Đàn'], e:['Em bé','Én'], 'ê':['Ếch','Ê-đê'], g:['Gà','Gấu','Gối','Gạo'],
+    h:['Hoa','Hổ','Hươu','Hộp'], i:['In','Ít','Im lặng'], k:['Kéo','Kẹo','Kem','Kính'], l:['Lá','Lê','Lợn','Lừa'], m:['Mèo','Mũ','Mặt trời','Me'],
+    n:['Nai','Nấm','Nón','Nến'], o:['Ong','Ò ó o'], 'ô':['Ô tô','Ốc','Ổi','Ô'], 'ơ':['Ớt','Ơ kìa'], p:['Pin','Pa-nô'], q:['Quả','Quạt','Quần','Quà'],
+    r:['Rùa','Rau','Rắn','Rổ'], s:['Sao','Sữa','Sư tử','Sách'], t:['Táo','Tàu','Tôm','Tai'], u:['Ủng','Uống'], 'ư':['Ước mơ','Ưng'],
+    v:['Voi','Vịt','Vở','Váy'], x:['Xe','Xoài','Xôi','Xương'], y:['Yếm','Y tá','Yên ngựa'],
+    ch:['Chó','Chuối','Chim'], gh:['Ghế','Ghẹ'], gi:['Giày','Giỏ','Gió'], kh:['Khỉ','Khế','Khăn'], ng:['Ngựa','Ngôi sao','Ngô'], ngh:['Nghé','Nghêu'],
+    nh:['Nhà','Nho','Nhện'], ph:['Phở','Pháo hoa','Phấn'], qu:['Quạt','Quả','Quà'], th:['Thỏ','Thuyền','Thước'], tr:['Trống','Trăng','Trâu'] }
+};
+function goiY() {
+  const k = $('thuong').value.trim().toLowerCase(), lang = $('lang').value;
+  return GOI_Y[lang][k] || GOI_Y[lang === 'en' ? 'vi' : 'en'][k] || [];
+}
+function veGoiY() {
+  const box = $('goiY'); box.innerHTML = '';
+  for (const w of goiY()) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = w;
+    if (w === $('tu').value) b.className = 'on';
+    b.onclick = () => { $('tu').value = w; save(); veGoiY(); render(); };
+    box.appendChild(b);
+  }
+}
+function tuGoiY() { const g = goiY(); if (g.length) $('tu').value = g[0]; veGoiY(); }
+
 $('chu').addEventListener('input', () => {
   const s = $('chu').value.trim();
   $('hoa').value = s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
   $('thuong').value = s.toLowerCase();
-  save(); render();
+  tuGoiY(); save(); render();
 });
+$('tu').addEventListener('input', veGoiY);
+$('thuong').addEventListener('input', veGoiY);
 $('tieude').addEventListener('input', () => { $('autoTitle').checked = false; save(); render(); });
 for (const id of ['hoa', 'thuong', 'tu', 'nHoa', 'nThuong', 'nTu', 'nMoiDong', 'tenHS', 'kieu', 'cheDo', 'mauKe', 'giua', 'emptyRow', 'font', 'vni', 'autoTitle'])
   $(id).addEventListener('input', () => { save(); render(); });
@@ -558,21 +668,21 @@ $('btnPrint').onclick = () => { $('printImg').src = cv.toDataURL('image/png'); s
 $('btnPng').onclick = () => cv.toBlob(b => download(b, fileBase() + '.png'));
 $('btnDocx').onclick = () => cv.toBlob(async b => download(buildDocx(new Uint8Array(await b.arrayBuffer())), fileBase() + '.docx'));
 
-const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'nMoiDong', 'kieu', 'cheDo', 'mauKe', 'giua', 'font'];
+const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'nMoiDong', 'kieu', 'cheDo', 'lang', 'mauKe', 'giua', 'font'];
 const CHKS = ['emptyRow', 'vni', 'autoTitle', 'tenHS'];
 function save() {
   const o = {}; KEYS.forEach(k => o[k] = $(k).value); CHKS.forEach(k => o[k] = $(k).checked);
-  try { localStorage.setItem('tapviet2', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem('tapviet3', JSON.stringify(o)); } catch (e) {}
 }
-try { const o = JSON.parse(localStorage.getItem('tapviet2') || 'null'); if (o) { KEYS.forEach(k => o[k] != null && ($(k).value = o[k])); CHKS.forEach(k => o[k] != null && ($(k).checked = o[k])); } } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('tapviet3') || 'null'); if (o) { KEYS.forEach(k => o[k] != null && ($(k).value = o[k])); CHKS.forEach(k => o[k] != null && ($(k).checked = o[k])); } } catch (e) {}
 
 // ===== Radio cards <-> hidden selects =====
 document.querySelectorAll('.cards').forEach(box => {
   const sel = $(box.dataset.for);
-  box.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { sel.value = r.value; save(); render(); }));
+  box.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { sel.value = r.value; if (sel.id === 'lang') tuGoiY(); save(); render(); }));
 });
 function syncCards() { document.querySelectorAll('.cards').forEach(box => { const v = $(box.dataset.for).value; box.querySelectorAll('input').forEach(r => r.checked = r.value === v); }); }
-syncCards();
+syncCards(); veGoiY();
 $('setup').querySelector('summary').addEventListener('click', () => $('setup').dataset.touched = '1');
 
 // ===== Uploaded font (kept in localStorage) =====
