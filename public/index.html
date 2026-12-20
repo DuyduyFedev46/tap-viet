@@ -70,6 +70,19 @@
     <option value="lines">3. Chỉ có dòng kẻ</option>
   </select>
 
+  <label for="mauKe">Mẫu dòng kẻ</label>
+  <select id="mauKe">
+    <option value="3">3 đường: trên, giữa, chân (giống mẫu)</option>
+    <option value="4">4 đường: thêm đường dưới cho g, y, p, q</option>
+    <option value="1">Chỉ đường chân</option>
+  </select>
+  <div id="giuaWrap"><label for="giua">Đường giữa</label>
+  <select id="giua">
+    <option value="auto">Theo mẫu: dòng chữ hoa ở chính giữa, dòng chữ thường ở đầu chữ thường</option>
+    <option value="half">Luôn ở chính giữa</option>
+    <option value="x">Luôn ở đầu chữ thường</option>
+  </select></div>
+
   <div id="kieuWrap"><label for="kieu">Kiểu chữ để tô</label>
   <select id="kieu">
     <option value="dot">Chấm chấm 1 nét (giống mẫu)</option>
@@ -239,6 +252,8 @@ function render() {
   if (!['dot', 'line', 'gray'].includes($('kieu').value)) $('kieu').value = 'dot';
   const kieu = $('kieu').value;
   const cheDo = $('cheDo').value;
+  const mauKe = $('mauKe').value, giua = $('giua').value;
+  $('giuaWrap').style.display = mauKe === '1' ? 'none' : '';
   $('kieuWrap').style.display = cheDo === 'trace' ? '' : 'none';
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -250,6 +265,7 @@ function render() {
   const capR = ctx.measureText(conv('H')).actualBoundingBoxAscent / ref || 0.7;
   const xR = ctx.measureText(conv('x')).actualBoundingBoxAscent / ref || 0.5;
   const ascR = Math.max(capR, ctx.measureText(conv('hdlbk')).actualBoundingBoxAscent / ref);
+  const descR = ctx.measureText(conv('gjpqy')).actualBoundingBoxDescent / ref || 0.21;
 
   // Frame & title
   const fx = 1 * MM, fy = 7 * MM, fw = PAGE_W - 2 * MM, fh = PAGE_H - 9 * MM;
@@ -302,10 +318,16 @@ function render() {
     const startX = left + 3 * MM;
     const count = Math.max(1, Math.floor((right - startX + gap) / (tw + gap)));
     for (let r = 0; r < g.n; r++) {
-      const top = y + pitch * 0.12, baseY = top + cap, mid = baseY - xh;
-      hline(left, right, top, '#9aa0a6', 0.3);
-      hline(left, right, mid, '#8fb8e8', 0.3, [1.0, 1.0]);
+      const top = y + pitch * 0.12, baseY = top + cap;
+      const allCaps = !g.isWord && g.txt === g.txt.toUpperCase() && g.txt !== g.txt.toLowerCase();
+      const useHalf = giua === 'half' || (giua === 'auto' && allCaps);
+      const mid = useHalf ? (top + baseY) / 2 : baseY - xh;
+      if (mauKe !== '1') {
+        hline(left, right, top, '#9aa0a6', 0.3);
+        hline(left, right, mid, '#8fb8e8', 0.3, [1.0, 1.0]);
+      }
       hline(left, right, baseY, '#6b7076', 0.45);
+      if (mauKe === '4') hline(left, right, baseY + Math.min(size * descR, pitch * 0.25), '#b5bac0', 0.25, [0.4, 0.8]);
       if (r < g.filled && cheDo !== 'lines') {
         for (let i = 0; i < count; i++) {
           const x = startX + i * (tw + gap);
@@ -377,7 +399,7 @@ $('chu').addEventListener('input', () => {
   save(); render();
 });
 $('tieude').addEventListener('input', () => { $('autoTitle').checked = false; save(); render(); });
-for (const id of ['hoa', 'thuong', 'tu', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'emptyRow', 'font', 'vni', 'autoTitle'])
+for (const id of ['hoa', 'thuong', 'tu', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'mauKe', 'giua', 'emptyRow', 'font', 'vni', 'autoTitle'])
   $(id).addEventListener('input', () => { save(); render(); });
 $('anh').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) { picture = null; render(); return; }
@@ -387,7 +409,7 @@ $('btnPrint').onclick = () => { $('printImg').src = cv.toDataURL('image/png'); s
 $('btnPng').onclick = () => cv.toBlob(b => download(b, fileBase() + '.png'));
 $('btnDocx').onclick = () => cv.toBlob(async b => download(buildDocx(new Uint8Array(await b.arrayBuffer())), fileBase() + '.docx'));
 
-const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'font'];
+const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'mauKe', 'giua', 'font'];
 const CHKS = ['emptyRow', 'vni', 'autoTitle'];
 function save() {
   const o = {}; KEYS.forEach(k => o[k] = $(k).value); CHKS.forEach(k => o[k] = $(k).checked);
