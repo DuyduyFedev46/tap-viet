@@ -38,7 +38,7 @@
   <h1>✏️ Tạo trang tập viết A4</h1>
 
   <label for="chu">Chữ cái</label>
-  <input id="chu" type="text" value="h" maxlength="4" autocomplete="off">
+  <input id="chu" type="text" value="h" maxlength="12" autocomplete="off">
   <div class="hint">Gõ 1 chữ (ví dụ: h, ă, đ, ch, ng). Ô chữ hoa và chữ thường bên dưới sẽ tự điền theo.</div>
 
   <div class="row2">
@@ -63,12 +63,19 @@
     <div><div class="hint">Từ</div><input id="nTu" type="number" min="0" max="6" value="2"></div>
   </div>
 
-  <label for="kieu">Kiểu chữ để tô</label>
+  <label for="cheDo">Loại trang</label>
+  <select id="cheDo">
+    <option value="trace">1. Có nét chữ để đồ lên</option>
+    <option value="first">2. Chỉ có chữ mẫu đầu dòng + dòng kẻ</option>
+    <option value="lines">3. Chỉ có dòng kẻ</option>
+  </select>
+
+  <div id="kieuWrap"><label for="kieu">Kiểu chữ để tô</label>
   <select id="kieu">
     <option value="dash">Viền nét đứt (giống mẫu)</option>
     <option value="gray">Chữ xám nhạt</option>
     <option value="dot">Viền chấm chấm</option>
-  </select>
+  </select></div>
   <label class="chk"><input id="emptyRow" type="checkbox"> Thêm 1 dòng trống cuối mỗi nhóm để bé tự viết</label>
 
   <label for="font">Font chữ</label>
@@ -176,6 +183,8 @@ function render() {
   if ($('autoTitle').checked) $('tieude').value = `Letter ${hoa}${thuong}`;
   const title = $('tieude').value;
   const kieu = $('kieu').value;
+  const cheDo = $('cheDo').value;
+  $('kieuWrap').style.display = cheDo === 'trace' ? '' : 'none';
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PAGE_W, PAGE_H);
@@ -238,10 +247,10 @@ function render() {
       hline(left, right, top, '#9aa0a6', 0.3);
       hline(left, right, mid, '#8fb8e8', 0.3, [1.0, 1.0]);
       hline(left, right, baseY, '#6b7076', 0.45);
-      if (r < g.filled) {
+      if (r < g.filled && cheDo !== 'lines') {
         for (let i = 0; i < count; i++) {
           const x = startX + i * (tw + gap);
-          if (i === 0) { ctx.fillStyle = '#000'; ctx.fillText(text, x, baseY); continue; }
+          if (i === 0) { ctx.fillStyle = '#000'; ctx.fillText(text, x, baseY); if (cheDo === 'first') break; continue; }
           ctx.save();
           if (kieu === 'gray') { ctx.fillStyle = '#c4c7cc'; ctx.fillText(text, x, baseY); }
           else {
@@ -310,7 +319,7 @@ $('chu').addEventListener('input', () => {
   save(); render();
 });
 $('tieude').addEventListener('input', () => { $('autoTitle').checked = false; save(); render(); });
-for (const id of ['hoa', 'thuong', 'tu', 'nHoa', 'nThuong', 'nTu', 'kieu', 'emptyRow', 'font', 'vni', 'autoTitle'])
+for (const id of ['hoa', 'thuong', 'tu', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'emptyRow', 'font', 'vni', 'autoTitle'])
   $(id).addEventListener('input', () => { save(); render(); });
 $('anh').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) { picture = null; render(); return; }
@@ -320,7 +329,7 @@ $('btnPrint').onclick = () => { $('printImg').src = cv.toDataURL('image/png'); s
 $('btnPng').onclick = () => cv.toBlob(b => download(b, fileBase() + '.png'));
 $('btnDocx').onclick = () => cv.toBlob(async b => download(buildDocx(new Uint8Array(await b.arrayBuffer())), fileBase() + '.docx'));
 
-const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'kieu', 'font'];
+const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 'kieu', 'cheDo', 'font'];
 const CHKS = ['emptyRow', 'vni', 'autoTitle'];
 function save() {
   const o = {}; KEYS.forEach(k => o[k] = $(k).value); CHKS.forEach(k => o[k] = $(k).checked);
