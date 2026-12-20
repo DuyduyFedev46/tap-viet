@@ -428,15 +428,23 @@ function skeleton(text, size, fam) {
 // Kid-print proportions: round part from the midline down, tall strokes up to the top line.
 // Body (0..x-height) unchanged, tall part (x-height..ascender) stretched, pieces that float
 // above the body (tone marks, i dot) moved rigidly instead of stretched.
-function warpPaths(paths, X, A, H) {
-  const k = (H / 2) / Math.max(1e-6, A - X);
-  const minU = {};
-  for (const p of paths) for (const [, y] of p) { const u = -y; if (minU[p.comp] === undefined || u < minU[p.comp]) minU[p.comp] = u; }
+// chars: [{x0, x1, upper}] ink ranges of the base letters; capital letters are scaled evenly to the band.
+function warpPaths(paths, X, A, H, C, chars) {
+  const k = (H / 2) / Math.max(1e-6, A - X), kc = H / Math.max(1e-6, C);
+  const minU = {}, sx = {}, n = {};
+  for (const p of paths) for (const [x, y] of p) {
+    const u = -y; if (minU[p.comp] === undefined || u < minU[p.comp]) minU[p.comp] = u;
+    sx[p.comp] = (sx[p.comp] || 0) + x; n[p.comp] = (n[p.comp] || 0) + 1;
+  }
+  const isUpper = c => { const cx = sx[c] / n[c]; const ch = chars.find(r => cx >= r.x0 && cx < r.x1) || chars[chars.length - 1]; return !!(ch && ch.upper); };
   const map = u => u <= X ? u : (u <= A ? X + (u - X) * k : H + (u - A));
   const out = paths.map(p => {
-    const m = minU[p.comp], rigid = m > X * 1.08;
-    const shift = rigid ? (m >= A * 0.97 ? map(m) - m : 0) : 0;
-    const q = p.map(([x, y]) => rigid ? [x, y - shift] : [x, -map(-y)]);
+    const m = minU[p.comp], up = isUpper(p.comp);
+    let q;
+    if (up) q = m > C * 0.95 ? p.map(([x, y]) => [x, y - (H - C)])        // mark above a capital: move up with it
+                             : p.map(([x, y]) => [x, y < 0 ? y * kc : y]); // capital letter: even scale
+    else if (m > X * 1.08) q = p.map(([x, y]) => [x, y]);                 // tone mark / dot above a small letter
+    else q = p.map(([x, y]) => [x, -map(-y)]);                            // small letter: kid-print warp
     q.comp = p.comp; return q;
   });
   out.R = paths.R;
@@ -453,10 +461,23 @@ function strokePaths(paths, x, y, width, color) {
   ctx.restore();
 }
 // glyph shape for one row: real font (capital rows) or kid-print warp (rows with lowercase)
-function rowGlyph(text, band, warp, fam, ascR, xR) {
+const VNI_MARKS = new Set(Array.from('ùøûõïâáàåãäêéèúüëÙØÛÕÏÂÁÀÅÃÄÊÉÈÚÜË')); // tone / hat / breve marks (ô, ö are the letters ơ, ư)
+function rowGlyph(text, band, warp, fam, ascR, xR, capR, useVni) {
   if (!warp) { const size = band / ascR; return { size, paths: skeleton(text, size, fam), warp: false }; }
   const size = band / 2 / xR;
-  return { size, paths: warpPaths(skeleton(text, size, fam), xR * size, ascR * size, band), warp: true };
+  const g = document.createElement('canvas').getContext('2d'); g.font = `${size}px ${fam}`;
+  const chars = [], arr = Array.from(text);
+  let x = 0;
+  arr.forEach((ch, i) => {
+    const nx = g.measureText(arr.slice(0, i + 1).join('')).width;
+    // in VNI encoding a mark letter right after a base letter is drawn on top of it (no own ink range)
+    const isMark = useVni && i > 0 && VNI_MARKS.has(ch) && /[aeiouyAEIOUYôöÔÖâÂ]/.test(arr[i - 1]);
+    if (!isMark && nx > x) chars.push({ x0: x, x1: nx, upper: ch !== ch.toLowerCase() });
+    else if (chars.length) chars[chars.length - 1].x1 = Math.max(chars[chars.length - 1].x1, nx);
+    x = Math.max(x, nx);
+  });
+  if (chars.length) { chars[0].x0 = -1e9; chars[chars.length - 1].x1 = 1e9; }
+  return { size, paths: warpPaths(skeleton(text, size, fam), xR * size, ascR * size, band, capR * size, chars), warp: true };
 }
 
 // draw one tracing glyph from its centre-line paths
@@ -560,7 +581,7 @@ function render() {
   ctx.font = `${band / ascR}px ${fam}`; ctx.fillStyle = '#000';
   ctx.fillText(conv(hoa), left + 6 * MM, base);
   if (hdrLower) {
-    const gl = rowGlyph(conv(thuong), band, true, fam, ascR, xR);
+    const gl = rowGlyph(conv(thuong), band, true, fam, ascR, xR, capR, useVni);
     strokePaths(gl.paths, left + 6 * MM + w1h + sph, base, gl.paths.R * 2, '#000');
   } else { ctx.font = `${band / ascR}px ${fam}`; ctx.fillText(conv(thuong), left + 6 * MM + w1h + sph, base); }
 
@@ -592,7 +613,7 @@ function render() {
     const text = conv(g.txt);
     const allCaps = !g.isWord && g.txt === g.txt.toUpperCase() && g.txt !== g.txt.toLowerCase();
     const warp = giua === 'half' && !allCaps;
-    const gl = cheDo === 'lines' ? null : rowGlyph(text, cap, warp, fam, ascR, xR);
+    const gl = cheDo === 'lines' ? null : rowGlyph(text, cap, warp, fam, ascR, xR, capR, useVni);
     const gSize = gl ? gl.size : size;
     ctx.font = `${gSize}px ${fam}`;
     const tw = ctx.measureText(text).width;
