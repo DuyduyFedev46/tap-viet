@@ -72,9 +72,9 @@
 
   <div id="kieuWrap"><label for="kieu">Kiểu chữ để tô</label>
   <select id="kieu">
-    <option value="dash">Viền nét đứt (giống mẫu)</option>
+    <option value="dot">Chấm chấm 1 nét (giống mẫu)</option>
+    <option value="line">Nét liền mảnh 1 nét</option>
     <option value="gray">Chữ xám nhạt</option>
-    <option value="dot">Viền chấm chấm</option>
   </select></div>
   <label class="chk"><input id="emptyRow" type="checkbox"> Thêm 1 dòng trống cuối mỗi nhóm để bé tự viết</label>
 
@@ -163,6 +163,60 @@ function hline(x0, x1, y, color, wMM, dash) {
   ctx.setLineDash(dash ? dash.map(d => d * MM) : []); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore();
 }
 
+// ===== Single-stroke centre line of a glyph (Zhang-Suen thinning) =====
+const skCache = new Map();
+function skeleton(text, size, fam, kieu) {
+  const key = [text, size, fam, kieu].join('|');
+  if (skCache.has(key)) return skCache.get(key);
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+  g.font = `${size}px ${fam}`;
+  const m = g.measureText(text);
+  const k = Math.min(1, 220 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent || size)); // work resolution
+  const pad = 6, asc = Math.ceil(m.actualBoundingBoxAscent * k) + pad;
+  const w = Math.ceil((m.actualBoundingBoxRight + m.actualBoundingBoxLeft + 4) * k) + pad * 2;
+  const h = asc + Math.ceil(m.actualBoundingBoxDescent * k) + pad;
+  c.width = w; c.height = h;
+  g.font = `${size * k}px ${fam}`; g.fillStyle = '#000';
+  const ox = pad + m.actualBoundingBoxLeft * k;
+  g.fillText(text, ox, asc);
+  const data = g.getImageData(0, 0, w, h).data, b = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) b[i] = data[i * 4 + 3] > 110 ? 1 : 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let step = 0; step < 2; step++) {
+      const del = [];
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x; if (!b[i]) continue;
+        const p2 = b[i - w], p3 = b[i - w + 1], p4 = b[i + 1], p5 = b[i + w + 1], p6 = b[i + w], p7 = b[i + w - 1], p8 = b[i - 1], p9 = b[i - w - 1];
+        const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9; if (B < 2 || B > 6) continue;
+        const A = (!p2 && p3) + (!p3 && p4) + (!p4 && p5) + (!p5 && p6) + (!p6 && p7) + (!p7 && p8) + (!p8 && p9) + (!p9 && p2);
+        if (A !== 1) continue;
+        if (step === 0 ? (p2 * p4 * p6 || p4 * p6 * p8) : (p2 * p4 * p8 || p2 * p6 * p8)) continue;
+        del.push(i);
+      }
+      for (const i of del) b[i] = 0;
+      if (del.length) changed = true;
+    }
+  }
+  // place points: every skeleton pixel for a thin line, evenly spaced dots otherwise
+  const capPx = 220, gapPx = kieu === 'dot' ? capPx * 0.045 : 0, pts = [], grid = new Map();
+  const cell = Math.max(1, gapPx);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!b[y * w + x]) continue;
+    if (gapPx) {
+      const gx = Math.floor(x / cell), gy = Math.floor(y / cell); let near = false;
+      for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1 && !near; dx++)
+        for (const [qx, qy] of grid.get((gx + dx) + ',' + (gy + dy)) || []) if ((qx - x) ** 2 + (qy - y) ** 2 < gapPx * gapPx) { near = true; break; }
+      if (near) continue;
+      const kk = gx + ',' + gy; if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push([x, y]);
+    }
+    pts.push([(x - ox) / k, (y - asc) / k]);
+  }
+  skCache.set(key, pts);
+  return pts;
+}
+
 // ===== Render =====
 function render() {
   const fontName = $('font').value.trim();
@@ -182,6 +236,7 @@ function render() {
   const hoa = $('hoa').value, thuong = $('thuong').value, tu = $('tu').value.trim();
   if ($('autoTitle').checked) $('tieude').value = Array.from(thuong).length > 1 ? hoa : `Letter ${hoa}${thuong}`;
   const title = $('tieude').value;
+  if (!['dot', 'line', 'gray'].includes($('kieu').value)) $('kieu').value = 'dot';
   const kieu = $('kieu').value;
   const cheDo = $('cheDo').value;
   $('kieuWrap').style.display = cheDo === 'trace' ? '' : 'none';
@@ -255,15 +310,14 @@ function render() {
         for (let i = 0; i < count; i++) {
           const x = startX + i * (tw + gap);
           if (i === 0) { ctx.fillStyle = '#000'; ctx.fillText(text, x, baseY); if (cheDo === 'first') break; continue; }
-          ctx.save();
-          if (kieu === 'gray') { ctx.fillStyle = '#c4c7cc'; ctx.fillText(text, x, baseY); }
-          else {
-            ctx.strokeStyle = '#8a8f96'; ctx.lineWidth = 0.35 * MM; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-            ctx.setLineDash(kieu === 'dot' ? [0.01 * MM, 1.0 * MM] : [1.3 * MM, 0.9 * MM]);
-            if (kieu === 'dot') ctx.lineWidth = 0.55 * MM;
-            ctx.strokeText(text, x, baseY);
-          }
-          ctx.restore();
+          if (kieu === 'gray') { ctx.fillStyle = '#c4c7cc'; ctx.fillText(text, x, baseY); continue; }
+          const sk = skeleton(text, size, fam, kieu);
+          ctx.fillStyle = '#7d828a';
+          const r = (kieu === 'dot' ? 0.32 : 0.2) * MM;
+          ctx.beginPath();
+          for (const [px, py] of sk) { ctx.moveTo(x + px + r, baseY + py); ctx.arc(x + px, baseY + py, r, 0, Math.PI * 2); }
+          ctx.fill();
+          ctx.font = `${size}px ${fam}`;
         }
       }
       y += pitch;
