@@ -166,9 +166,9 @@
 
       <div class="group-title">Số dòng</div>
       <div class="row3">
-        <div><label for="nHoa">Chữ hoa</label><input id="nHoa" type="number" min="0" max="8" value="4"></div>
-        <div><label for="nThuong">Chữ thường</label><input id="nThuong" type="number" min="0" max="8" value="4"></div>
-        <div><label for="nTu">Từ dưới hình</label><input id="nTu" type="number" min="0" max="6" value="0"></div>
+        <div><label for="nHoa">Chữ hoa</label><input id="nHoa" type="number" min="0" max="8" value="3"></div>
+        <div><label for="nThuong">Chữ thường</label><input id="nThuong" type="number" min="0" max="8" value="3"></div>
+        <div><label for="nTu">Từ dưới hình</label><input id="nTu" type="number" min="0" max="6" value="3"></div>
       </div>
       <div class="field" style="margin-top:12px">
         <label for="nMoiDong">Số chữ mỗi dòng</label>
@@ -672,9 +672,9 @@ const KEYS = ['chu', 'hoa', 'thuong', 'tu', 'tieude', 'nHoa', 'nThuong', 'nTu', 
 const CHKS = ['emptyRow', 'vni', 'autoTitle', 'tenHS'];
 function save() {
   const o = {}; KEYS.forEach(k => o[k] = $(k).value); CHKS.forEach(k => o[k] = $(k).checked);
-  try { localStorage.setItem('tapviet3', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem('tapviet4', JSON.stringify(o)); } catch (e) {}
 }
-try { const o = JSON.parse(localStorage.getItem('tapviet3') || 'null'); if (o) { KEYS.forEach(k => o[k] != null && ($(k).value = o[k])); CHKS.forEach(k => o[k] != null && ($(k).checked = o[k])); } } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('tapviet4') || 'null'); if (o) { KEYS.forEach(k => o[k] != null && ($(k).value = o[k])); CHKS.forEach(k => o[k] != null && ($(k).checked = o[k])); } } catch (e) {}
 
 // ===== Radio cards <-> hidden selects =====
 document.querySelectorAll('.cards').forEach(box => {
