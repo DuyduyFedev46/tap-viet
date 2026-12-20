@@ -362,6 +362,14 @@ function skeleton(text, size, fam) {
       if (hitJunction && path.length <= R * 0.6) for (const j of path) b[j] = 0;
     }
   }
+  // connected components (a letter body, a tone mark, the dot of i ... are separate pieces)
+  const comp = new Int32Array(N).fill(-1); let nComp = 0;
+  for (let i = 0; i < N; i++) {
+    if (!b[i] || comp[i] >= 0) continue;
+    const st = [i]; comp[i] = nComp;
+    while (st.length) { const c0 = st.pop(); for (const o of NB) { const j = c0 + o; if (b[j] && comp[j] < 0) { comp[j] = nComp; st.push(j); } } }
+    nComp++;
+  }
   // trace paths
   const seen = new Uint8Array(N), paths = [];
   const order = [];
@@ -381,7 +389,7 @@ function skeleton(text, size, fam) {
     }
     // connect start to an already traced neighbour (junction) as well
     if (deg(s0) > 1) for (const o of NB) { const j = s0 + o; if (b[j] && seen[j] && !path.includes(j)) { path.unshift(j); break; } }
-    paths.push(path.map(i => [i % w, (i / w) | 0]));
+    const pp = path.map(i => [i % w, (i / w) | 0]); pp.comp = comp[s0]; paths.push(pp);
   }
   // extend open ends to the real end of the stroke
   const inside = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi >= 0 && yi >= 0 && xi < w && yi < h && mask[yi * w + xi]; };
@@ -404,15 +412,51 @@ function skeleton(text, size, fam) {
   };
   const out = [];
   for (const pts of paths) {
+    const cId = pts.comp;
     if (pts.length >= 3) { extend(pts, false); extend(pts, true); }
     // smooth (keep end points)
     let sm = pts;
     for (let it = 0; it < 2; it++) sm = sm.map((p, i) => (i === 0 || i === sm.length - 1) ? p :
       [(sm[i - 1][0] + 2 * p[0] + sm[i + 1][0]) / 4, (sm[i - 1][1] + 2 * p[1] + sm[i + 1][1]) / 4]);
-    out.push(sm.map(([x, y]) => [(x - ox) / k, (y - asc) / k]));
+    const o2 = sm.map(([x, y]) => [(x - ox) / k, (y - asc) / k]); o2.comp = cId; out.push(o2);
   }
+  out.R = R / k;               // half stroke width in output units
   skCache.set(key, out);
   return out;
+}
+
+// Kid-print proportions: round part from the midline down, tall strokes up to the top line.
+// Body (0..x-height) unchanged, tall part (x-height..ascender) stretched, pieces that float
+// above the body (tone marks, i dot) moved rigidly instead of stretched.
+function warpPaths(paths, X, A, H) {
+  const k = (H / 2) / Math.max(1e-6, A - X);
+  const minU = {};
+  for (const p of paths) for (const [, y] of p) { const u = -y; if (minU[p.comp] === undefined || u < minU[p.comp]) minU[p.comp] = u; }
+  const map = u => u <= X ? u : (u <= A ? X + (u - X) * k : H + (u - A));
+  const out = paths.map(p => {
+    const m = minU[p.comp], rigid = m > X * 1.08;
+    const shift = rigid ? (m >= A * 0.97 ? map(m) - m : 0) : 0;
+    const q = p.map(([x, y]) => rigid ? [x, y - shift] : [x, -map(-y)]);
+    q.comp = p.comp; return q;
+  });
+  out.R = paths.R;
+  return out;
+}
+function strokePaths(paths, x, y, width, color) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const p of paths) {
+    ctx.beginPath(); ctx.moveTo(x + p[0][0], y + p[0][1]);
+    if (p.length === 1) ctx.lineTo(x + p[0][0] + 0.01, y + p[0][1]);
+    for (let i = 1; i < p.length; i++) ctx.lineTo(x + p[i][0], y + p[i][1]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+// glyph shape for one row: real font (capital rows) or kid-print warp (rows with lowercase)
+function rowGlyph(text, band, warp, fam, ascR, xR) {
+  if (!warp) { const size = band / ascR; return { size, paths: skeleton(text, size, fam), warp: false }; }
+  const size = band / 2 / xR;
+  return { size, paths: warpPaths(skeleton(text, size, fam), xR * size, ascR * size, band), warp: true };
 }
 
 // draw one tracing glyph from its centre-line paths
@@ -501,14 +545,24 @@ function render() {
   // ---- Header: big letters + picture
   const hTop = 15 * MM, hCap = 30 * MM;
   const boxW = 62 * MM, boxH = 36 * MM, boxX = right - boxW - 4 * MM, boxY = 12 * MM;
-  const bigText = conv(hoa) + '  ' + conv(thuong);
-  let bigSize = hCap / ascR;
-  ctx.font = `${bigSize}px ${fam}`;
-  const maxW = boxX - 6 * MM - (left + 6 * MM), bw = ctx.measureText(bigText).width;
-  if (bw > maxW) bigSize *= maxW / bw;
-  const base = hTop + hCap;
-  ctx.font = `${bigSize}px ${fam}`; ctx.fillStyle = '#000';
-  ctx.fillText(bigText, left + 6 * MM, base);
+  const kid = giua === 'half';
+  const hdrLower = kid && conv(thuong) !== conv(thuong).toUpperCase();
+  const measureH = band => {
+    ctx.font = `${band / ascR}px ${fam}`;
+    const w1 = ctx.measureText(conv(hoa)).width;
+    const sz2 = hdrLower ? band / 2 / xR : band / ascR;
+    ctx.font = `${sz2}px ${fam}`;
+    return [w1, ctx.measureText(conv(thuong)).width, band * 0.35];
+  };
+  let band = hCap;
+  { const [w1, w2, sp] = measureH(band), maxW = boxX - 6 * MM - (left + 6 * MM); if (w1 + sp + w2 > maxW) band *= maxW / (w1 + sp + w2); }
+  const base = hTop + hCap, [w1h, , sph] = measureH(band);
+  ctx.font = `${band / ascR}px ${fam}`; ctx.fillStyle = '#000';
+  ctx.fillText(conv(hoa), left + 6 * MM, base);
+  if (hdrLower) {
+    const gl = rowGlyph(conv(thuong), band, true, fam, ascR, xR);
+    strokePaths(gl.paths, left + 6 * MM + w1h + sph, base, gl.paths.R * 2, '#000');
+  } else { ctx.font = `${band / ascR}px ${fam}`; ctx.fillText(conv(thuong), left + 6 * MM + w1h + sph, base); }
 
   if (picture) {
     const s = Math.min(boxW / picture.width, boxH / picture.height);
@@ -536,7 +590,11 @@ function render() {
 
   for (const g of groups) {
     const text = conv(g.txt);
-    ctx.font = `${size}px ${fam}`;
+    const allCaps = !g.isWord && g.txt === g.txt.toUpperCase() && g.txt !== g.txt.toLowerCase();
+    const warp = giua === 'half' && !allCaps;
+    const gl = cheDo === 'lines' ? null : rowGlyph(text, cap, warp, fam, ascR, xR);
+    const gSize = gl ? gl.size : size;
+    ctx.font = `${gSize}px ${fam}`;
     const tw = ctx.measureText(text).width;
     const startX = left + 3 * MM;
     let gap = g.isWord ? Math.max(8 * MM, tw * 0.25) : Math.max(5 * MM, tw * 0.55);
@@ -549,7 +607,6 @@ function render() {
     }
     for (let r = 0; r < g.n; r++) {
       const top = y + pitch * 0.12, baseY = top + cap;
-      const allCaps = !g.isWord && g.txt === g.txt.toUpperCase() && g.txt !== g.txt.toLowerCase();
       const useHalf = giua === 'half' || (giua === 'auto' && allCaps);
       const mid = useHalf ? (top + baseY) / 2 : baseY - xh;
       if (mauKe !== '1') {
@@ -557,13 +614,16 @@ function render() {
         hline(left, right, mid, '#8fb8e8', 0.3, [1.0, 1.0]);
       }
       hline(left, right, baseY, '#6b7076', 0.45);
-      if (mauKe === '4') hline(left, right, baseY + Math.min(size * descR, pitch * 0.25), '#b5bac0', 0.25, [0.4, 0.8]);
+      if (mauKe === '4') hline(left, right, baseY + Math.min(gSize * descR, pitch * 0.25), '#b5bac0', 0.25, [0.4, 0.8]);
       if (r < g.filled && cheDo !== 'lines') {
         for (let i = 0; i < count; i++) {
           const x = startX + i * (tw + gap);
-          if (i === 0) { ctx.fillStyle = '#000'; ctx.fillText(text, x, baseY); if (cheDo === 'first') break; continue; }
-          drawTrace(skeleton(text, size, fam), x, baseY, kieu, size);
-          ctx.font = `${size}px ${fam}`;
+          if (i === 0) {
+            if (gl.warp) strokePaths(gl.paths, x, baseY, gl.paths.R * 2, '#000');
+            else { ctx.font = `${gSize}px ${fam}`; ctx.fillStyle = '#000'; ctx.fillText(text, x, baseY); }
+            if (cheDo === 'first') break; continue;
+          }
+          drawTrace(gl.paths, x, baseY, kieu, size);
         }
       }
       y += pitch;
