@@ -103,8 +103,8 @@
     <h2 class="step"><span class="num">1</span>Sử dụng</h2>
 
     <div class="field">
-      <label for="chu">Chữ cái hoặc từ</label>
-      <input id="chu" type="text" value="h" maxlength="12" autocomplete="off" placeholder="h, ă, ch, nhà">
+      <label for="chu">Chữ cái, từ hoặc câu</label>
+      <input id="chu" type="text" value="h" maxlength="150" autocomplete="off" placeholder="h, ch, nhà, con cá đang bơi">
     </div>
 
     <div class="field">
@@ -285,7 +285,9 @@ function roundRect(x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-function pill(text, cx, cy, sizeMM) {
+function pill(text, cx, cy, sizeMM, maxMM = 170) {
+  ctx.font = `${sizeMM * MM}px Arial`;
+  sizeMM *= Math.min(1, maxMM * MM / (ctx.measureText(text).width + sizeMM * MM * 1.2));
   ctx.font = `${sizeMM * MM}px Arial`;
   const w = ctx.measureText(text).width + sizeMM * MM * 1.2, h = sizeMM * MM * 1.5;
   roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); ctx.fillStyle = '#fff'; ctx.fill();
@@ -535,13 +537,30 @@ function drawTrace(paths, x, y, kieu, size) {
 }
 
 // ===== Render =====
+// Text longer than this in the main box is a sentence: kept as typed, wrapped, repeated down the page.
+const isSentence = s => Array.from(s.trim()).length > 12;
+// split text into lines no wider than maxW (ctx.font must be set)
+function wrapText(text, maxW, conv) {
+  const lines = [];
+  for (const w of text.trim().split(/\s+/)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && ctx.measureText(conv(last + ' ' + w)).width <= maxW) lines[lines.length - 1] = last + ' ' + w;
+    else lines.push(w);
+  }
+  return lines;
+}
+
 function render() {
   const fontName = $('font').value.trim();
   const installed = fontInstalled(fontName);
   const isVniFont = /^vni/i.test(fontName);
   const fam = installed ? `"${fontName}", Arial` : 'Arial';
   const useVni = installed && $('vni').checked;
-  const conv = s => useVni ? VNI(s) : s;
+  const conv = s => {
+    s = s.normalize('NFC').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/[–—]/g, '-');
+    return useVni ? VNI(s) : s;
+  };
+  const sentence = isSentence($('chu').value);
 
   $('fontWarn').style.display = installed ? 'none' : 'block';
   if (!installed && !$('setup').dataset.touched) $('setup').open = true;
@@ -554,7 +573,7 @@ function render() {
   if (installed && isVniFont && !$('vni').checked) $('fontOk').textContent += '. Chú ý: chữ có dấu có thể hiện sai';
 
   const hoa = $('hoa').value, thuong = $('thuong').value, tu = $('tu').value.trim();
-  if ($('autoTitle').checked) $('tieude').value = Array.from(thuong).length > 1 ? hoa : ($('lang').value === 'vi' ? `Chữ ${hoa}${thuong}` : `Letter ${hoa}${thuong}`);
+  if ($('autoTitle').checked) $('tieude').value = sentence ? 'Tập viết câu' : Array.from(thuong).length > 1 ? hoa : ($('lang').value === 'vi' ? `Chữ ${hoa}${thuong}` : `Letter ${hoa}${thuong}`);
   const title = $('tieude').value;
   if (!['dot', 'dash', 'line'].includes($('kieu').value)) $('kieu').value = 'dot';
   const kieu = $('kieu').value;
@@ -595,11 +614,24 @@ function render() {
     return [w1, ctx.measureText(conv(thuong)).width, band * 0.35];
   };
   let band = hCap;
-  { const [w1, w2, sp] = measureH(band), maxW = boxX - 6 * MM - (left + 6 * MM); if (w1 + sp + w2 > maxW) band *= maxW / (w1 + sp + w2); }
+  if (!sentence) { const [w1, w2, sp] = measureH(band), maxW = boxX - 6 * MM - (left + 6 * MM); if (w1 + sp + w2 > maxW) band *= maxW / (w1 + sp + w2); }
   const base = hTop + hCap, [w1h, , sph] = measureH(band);
   ctx.font = `${band / ascR}px ${fam}`; ctx.fillStyle = '#000';
   ctx.fillText(conv(hoa), left + 6 * MM, base);
-  if (hdrLower) {
+  if (sentence) {
+    // largest size at which the wrapped sentence fits left of the picture
+    const maxW = boxX - 6 * MM - (left + 6 * MM), maxH = 40 * MM;
+    let b = 15 * MM, ls;
+    for (; ; b *= 0.96) {
+      ctx.font = `${kid ? b / 2 / xR : b / ascR}px ${fam}`;
+      ls = wrapText(thuong, maxW, conv);
+      if (b < 3 * MM || (ls.length * b * 1.5 <= maxH && ls.every(l => ctx.measureText(conv(l)).width <= maxW))) break;
+    }
+    ls.forEach((l, i) => {
+      const gl = rowGlyph(conv(l), b, kid, fam, ascR, xR, capR, useVni);
+      strokePaths(gl.paths, left + 6 * MM, 17 * MM + (maxH - ls.length * b * 1.5) / 2 + b + i * b * 1.5, gl.paths.R * 2, '#000');
+    });
+  } else if (hdrLower) {
     const gl = rowGlyph(conv(thuong), band, true, fam, ascR, xR, capR, useVni);
     strokePaths(gl.paths, left + 6 * MM + w1h + sph, base, gl.paths.R * 2, '#000');
   } else { ctx.font = `${band / ascR}px ${fam}`; ctx.fillText(conv(thuong), left + 6 * MM + w1h + sph, base); }
@@ -609,7 +641,7 @@ function render() {
     const w = picture.width * s, h = picture.height * s;
     ctx.drawImage(picture, boxX + (boxW - w) / 2, boxY + (boxH - h) / 2, w, h);
   }
-  if (tu) pill(tu, boxX + boxW / 2, boxY + boxH + 5 * MM, 5);
+  if (tu) pill(tu, boxX + boxW / 2, boxY + boxH + 5 * MM, 5, 68);
 
   // ---- Practice rows
   const empty = $('emptyRow').checked;
@@ -626,26 +658,52 @@ function render() {
     const nm = $('kyTen').value.trim();
     if (nm) { ctx.font = `bold ${3.8 * MM}px Arial`; ctx.fillStyle = '#333'; ctx.textAlign = 'center'; ctx.fillText(nm, cx, nameY); ctx.textAlign = 'left'; }
   }
-  const totalRows = groups.reduce((a, g) => a + g.n, 0);
-  if (!totalRows) { updatePrint(); return; }
+  if (!groups.length) { updatePrint(); return; }
 
   const sign = $('chuKy').checked && sigImg.complete && sigImg.naturalWidth > 0;
   const areaTop = 62 * MM, areaBot = PAGE_H - (sign ? 25 : 5) * MM;
-  const pitch = Math.min((areaBot - areaTop) / totalRows, 34 * MM);
+  const startX = left + 3 * MM, availW = right - 2 * MM - startX;
+  for (const g of groups) {
+    g.allCaps = !g.isWord && g.txt === g.txt.toUpperCase() && g.txt !== g.txt.toLowerCase();
+    g.warp = giua === 'half' && !g.allCaps;
+    g.copies = g.filled;
+  }
+  // Break every group into lines at a given row height; returns the number of rows needed.
+  const layout = p => {
+    let rows = 0;
+    for (const g of groups) {
+      ctx.font = `${g.warp ? p * 0.6 / 2 / xR : p * 0.6 / ascR}px ${fam}`;
+      g.lines = Array.from(g.txt).length === 1 ? [g.txt] : wrapText(g.txt, availW, conv);
+      g.fits = g.lines.every(l => ctx.measureText(conv(l)).width <= availW);
+      rows += g.lines.length * g.copies + (g.n - g.filled);
+    }
+    return rows;
+  };
+  const areaH = areaBot - areaTop, minPitch = 14 * MM;
+  const ok = p => layout(p) * p <= areaH + 1 && groups.every(g => g.fits);
+  let pitch = Math.min(areaH / groups.reduce((a, g) => a + g.n, 0), (sentence ? 24 : 34) * MM);
+  while (!ok(pitch)) {
+    if (pitch > minPitch) { pitch = Math.max(minPitch, pitch * 0.98); continue; }
+    // rows are as small as is comfortable for a child: repeat less before shrinking further
+    const g = groups.filter(g => g.copies > (cheDo === 'lines' ? 1 : 2)).sort((a, b) => b.lines.length * b.copies - a.lines.length * a.copies)[0];
+    if (g && groups.every(g => g.fits)) g.copies--; else { pitch *= 0.98; if (pitch < 3 * MM) break; }
+  }
+  if (sentence) {   // repeat the sentence to fill the page
+    const g = groups.find(g => !g.isWord);
+    if (g) while ((layout(pitch) + g.lines.length) * pitch <= areaH) g.copies++;
+  }
   const cap = pitch * 0.6;               // tall-letter height
   const size = cap / ascR;
   const xh = size * xR;
   let y = areaTop;
 
   for (const g of groups) {
-    const text = conv(g.txt);
-    const allCaps = !g.isWord && g.txt === g.txt.toUpperCase() && g.txt !== g.txt.toLowerCase();
-    const warp = giua === 'half' && !allCaps;
-    const gl = cheDo === 'lines' ? null : rowGlyph(text, cap, warp, fam, ascR, xR, capR, useVni);
-    const gSize = gl ? gl.size : size;
+    const allCaps = g.allCaps, L = g.lines.length;
+    const texts = g.lines.map(conv), text = texts[0];
+    const gls = texts.map(t => cheDo === 'lines' ? null : rowGlyph(t, cap, g.warp, fam, ascR, xR, capR, useVni));
+    const gSize = gls[0] ? gls[0].size : size;
     ctx.font = `${gSize}px ${fam}`;
     const tw = ctx.measureText(text).width;
-    const startX = left + 3 * MM;
     let gap = g.isWord ? Math.max(8 * MM, tw * 0.25) : Math.max(5 * MM, tw * 0.55);
     let count = Math.max(1, Math.floor((right - startX + gap) / (tw + gap)));
     const want = Math.max(1, +$('nMoiDong').value || 8);
@@ -654,7 +712,12 @@ function render() {
       gap = (right - 2 * MM - startX - count * tw) / Math.max(1, count - 1);
       if (gap < tw * 0.25) { count = Math.max(1, Math.floor((right - startX + tw * 0.25) / (tw * 1.25))); gap = (right - 2 * MM - startX - count * tw) / Math.max(1, count - 1); }
     }
-    for (let r = 0; r < g.n; r++) {
+    // text that fills the row on its own: model first, then copies to trace (or blank rows to write on)
+    const flow = L > 1 || (count === 1 && Array.from(g.txt).length > 1);
+    if (flow) count = 1;
+    const filledRows = L * g.copies;
+    for (let r = 0; r < filledRows + (g.n - g.filled); r++) {
+      const gl = gls[r % L], copy = Math.floor(r / L);
       const top = y + pitch * 0.12, baseY = top + cap;
       const useHalf = giua === 'half' || (giua === 'auto' && allCaps);
       const mid = useHalf ? (top + baseY) / 2 : baseY - xh;
@@ -664,7 +727,12 @@ function render() {
       }
       hline(left, right, baseY, '#6b7076', 0.45);
       if (mauKe === '4') hline(left, right, baseY + Math.min(gSize * descR, pitch * 0.25), '#b5bac0', 0.25, [0.4, 0.8]);
-      if (r < g.filled && cheDo !== 'lines') {
+      if (flow && r < filledRows && cheDo !== 'lines') {
+        if (cheDo === 'first' ? copy % 2 === 0 : copy === 0) {
+          if (gl.warp) strokePaths(gl.paths, startX, baseY, gl.paths.R * 2, '#000');
+          else { ctx.font = `${gSize}px ${fam}`; ctx.fillStyle = '#000'; ctx.fillText(texts[r % L], startX, baseY); }
+        } else if (cheDo === 'trace') drawTrace(gl.paths, startX, baseY, kieu, size);
+      } else if (r < filledRows && cheDo !== 'lines') {
         for (let i = 0; i < count; i++) {
           const x = startX + i * (tw + gap);
           if (i === 0) {
@@ -721,7 +789,7 @@ function buildDocx(png) {
     { name: 'word/media/page.png', data: png }
   ]);
 }
-function fileBase() { return 'Tap_viet_' + ($('hoa').value + $('thuong').value + ($('tu').value ? '_' + $('tu').value : '')).replace(/[\\/:*?"<>|\s]+/g, '_'); }
+function fileBase() { return 'Tap_viet_' + ($('hoa').value + $('thuong').value + ($('tu').value ? '_' + $('tu').value : '')).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 50); }
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
 // ===== Events =====
@@ -760,6 +828,11 @@ function tuGoiY() { const g = goiY(); if (g.length) $('tu').value = g[0]; veGoiY
 
 $('chu').addEventListener('input', () => {
   const s = $('chu').value.trim();
+  if (isSentence(s)) {
+    $('hoa').value = ''; $('thuong').value = s;
+    if (Object.values(GOI_Y).some(o => Object.values(o).some(l => l.includes($('tu').value)))) $('tu').value = '';   // drop a leftover suggestion, keep the user's own text
+    veGoiY(); save(); render(); return;
+  }
   $('hoa').value = s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
   $('thuong').value = s.toLowerCase();
   tuGoiY(); save(); render();
